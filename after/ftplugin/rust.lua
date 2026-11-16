@@ -19,4 +19,12 @@ run.command(function(args)
   return vim.list_extend({ 'cargo', 'run' }, args), nil, root
 end)
 
+if root == nil then
+  vim.notify_once(
+    'No Cargo.toml found above this file. Cargo and Clippy checks require a Cargo project. '
+      .. 'Run `cargo init` in the intended project directory.',
+    vim.log.levels.WARN
+  )
+end
+
 require('config.ft').undo("silent! iunmap <buffer> '")

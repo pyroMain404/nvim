@@ -38,7 +38,8 @@ vim.g.clipboard = {
 -- The code sets `-NonInteractive` because `system('echo')` (`:checkhealth`) makes pwsh request input.
 if vim.fn.has('win32') == 1 then
   vim.o.shell = 'pwsh'
-  vim.o.shellcmdflag = '-NoLogo -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -Command'
+  -- `:!` displays ANSI escapes as text, so PowerShell must use plain output.
+  vim.o.shellcmdflag = "-NoLogo -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -Command $PSStyle.OutputRendering='PlainText';"
   vim.o.shellredir = '2>&1 | Out-File -Encoding UTF8 %s; exit $LastExitCode'
   vim.o.shellpipe = '2>&1 | Tee-Object %s; exit $LastExitCode'
   vim.o.shellquote = ''
@@ -104,7 +105,7 @@ local diagnostic_opts = {
 
   virtual_text = {
     current_line = true,
-    severity = { min = 'ERROR', max = 'ERROR' },
+    severity = { min = 'WARN' },
   },
 }
 

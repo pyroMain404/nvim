@@ -2,10 +2,24 @@
 -- │ Async :Make, :LMake │
 -- └─────────────────────┘
 -- This module reports outcomes for synchronous `:make` and `:lmake`, which otherwise leave results
--- in their lists.
+-- in their lists. It also shows the entries as diagnostics (`:h vim.diagnostic.fromqflist()`).
 -- `:Make`/`:LMake` run without blocking. `setup()` in 'plugin/50_features.lua' enables this module.
 
 local M = {}
+
+-- Compiler errors show in the buffer like LSP diagnostics, and the next run replaces them.
+local ns = vim.api.nvim_create_namespace('config.make')
+local publish = function(list)
+  vim.diagnostic.reset(ns)
+  local by_buf = {}
+  for _, d in ipairs(vim.diagnostic.fromqflist(list)) do
+    by_buf[d.bufnr] = by_buf[d.bufnr] or {}
+    table.insert(by_buf[d.bufnr], d)
+  end
+  for bufnr, diagnostics in pairs(by_buf) do
+    vim.diagnostic.set(ns, bufnr, diagnostics)
+  end
+end
 
 -- Every `:compiler` plugin fills the same two lists, so one autocommand serves all languages.
 -- NOTE: `v:shell_error` reports shell pipeline failure, not build failure.
@@ -13,6 +27,7 @@ local M = {}
 -- Count `E` entries from `errorformat` to handle both failure forms.
 local report_outcome = function(args)
   local list = args.match == 'lmake' and vim.fn.getloclist(0) or vim.fn.getqflist()
+  publish(list)
   local typed = function(t)
     return #vim.tbl_filter(
       function(item) return item.valid == 1 and item.type:upper() == t end,
@@ -36,9 +51,11 @@ local report_outcome = function(args)
 end
 
 -- `expandcmd()` expands the forms that `:make` expands in 'makeprg', except `$*`.
+-- NOTE: Compiler plugins write `\%:S`, and `:make` still expands it, but `expandcmd()` keeps the
+-- `%` as text. Drop the backslash first.
 -- Replace `$*` with arguments if present. Otherwise, append the arguments.
 local build_cmd = function(args)
-  local prg = vim.fn.expandcmd(vim.o.makeprg)
+  local prg = vim.fn.expandcmd((vim.o.makeprg:gsub('\\%%', '%%')))
   local extra = table.concat(args, ' ')
   if prg:find('$*', 1, true) then
     prg = prg:gsub('%$%*', (extra:gsub('%%', '%%%%')))
