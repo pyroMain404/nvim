@@ -1,3 +1,7 @@
+## 2026-11-17
+
+- Show a "Recent vaults" section (maximum three) in the start menu. Select a vault to change the cwd and open its menu.
+
 ## 2026-11-16
 
 - Disable PowerShell ANSI color codes in shell-command output so `:!` errors remain readable.

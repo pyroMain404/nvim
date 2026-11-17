@@ -207,6 +207,32 @@ function M.setup(spec)
   end)
 end
 
+-- Return a 'mini.starter' section function listing the most recent vaults from `v:oldfiles`.
+-- Selecting one changes the cwd and reopens the start screen, which then shows the vault menu.
+---@param n integer maximum number of vaults
+---@param skip? string vault root to leave out
+function M.recent_vaults(n, skip)
+  return function()
+    local items, seen = {}, { [skip or ''] = true }
+    for _, file in ipairs(vim.v.oldfiles) do
+      if #items >= n then break end
+      local root = vim.uv.fs_stat(file) and find_root(vim.fs.dirname(file))
+      if root and not seen[root] then
+        seen[root] = true
+        table.insert(items, {
+          section = 'Recent vaults',
+          name = vim.fs.basename(root),
+          action = function()
+            vim.cmd.cd(vim.fn.fnameescape(root))
+            MiniStarter.open()
+          end,
+        })
+      end
+    end
+    return items
+  end
+end
+
 -- Return the 'mini.starter' config for the cwd vault, or `nil` outside a vault for the default
 -- screen.
 function M.starter_config()
@@ -242,6 +268,7 @@ function M.starter_config()
   })
 
   local starter = require('mini.starter')
+  table.insert(items, M.recent_vaults(3, root))
   table.insert(items, starter.sections.recent_files(5, true, false))
   table.insert(items, starter.sections.builtin_actions())
   return {

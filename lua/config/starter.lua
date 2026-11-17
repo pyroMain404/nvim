@@ -87,14 +87,25 @@ local function project_menu(base)
   }
 end
 
---- Return the argument for `MiniStarter.setup()`. `nil` selects the default screen.
+--- Return the argument for `MiniStarter.setup()`.
+--- Outside a vault and a project it is the default screen plus recent vaults.
 function M.config()
   local base = context_menu()
   local ok, config = pcall(project_menu, base)
-  if ok then return config end
-  -- A broken project must not leave Neovim without a start screen.
-  vim.notify(('Starter menu project: %s'):format(config), vim.log.levels.WARN)
-  return base
+  if not ok then
+    -- A broken project must not leave Neovim without a start screen.
+    vim.notify(('Starter menu project: %s'):format(config), vim.log.levels.WARN)
+    config = base
+  end
+  if config then return config end
+  local sections = require('mini.starter').sections
+  return {
+    items = {
+      require('config.obsidian').recent_vaults(3),
+      sections.recent_files(5, false, false),
+      sections.builtin_actions(),
+    },
+  }
 end
 
 return M
