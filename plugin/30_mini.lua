@@ -235,14 +235,14 @@ later(function() require('mini.git').setup() end)
 -- Highlight patterns with markers from 'lua/config/markers.lua' (`:h MiniHipatterns-examples`).
 later(function()
   local hipatterns = require('mini.hipatterns')
-  local hi_words = MiniExtra.gen_highlighter.words
-  local words = require('config.markers').words
+  local markers = require('config.markers')
+  local words, marker = markers.words, markers.highlighter
   hipatterns.setup({
     highlighters = {
-      fixme = hi_words(words.fixme, 'MiniHipatternsFixme'),
-      hack = hi_words(words.hack, 'MiniHipatternsHack'),
-      todo = hi_words(words.todo, 'MiniHipatternsTodo'),
-      note = hi_words(words.note, 'MiniHipatternsNote'),
+      fixme = marker(words.fixme, 'MiniHipatternsFixme'),
+      hack = marker(words.hack, 'MiniHipatternsHack'),
+      todo = marker(words.todo, 'MiniHipatternsTodo'),
+      note = marker(words.note, 'MiniHipatternsNote'),
 
       hex_color = hipatterns.gen_highlighter.hex_color(),
     },

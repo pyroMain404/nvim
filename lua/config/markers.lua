@@ -2,8 +2,8 @@
 -- │ FIXME/HACK/TODO/NOTE │
 -- └──────────────────────┘
 -- This module defines the four marker words and their case variants once.
--- The 'mini.hipatterns' highlighters in 'plugin/30_mini.lua' read `words`.
--- `setup()` creates the commands for `<Leader>ft` and `<Leader>fT`.
+-- The 'mini.hipatterns' highlighters in 'plugin/30_mini.lua' come from `highlighter()`.
+-- `setup()` creates the commands for `<Leader>ft` and `<Leader>fT`. `toggle()` is `\m`.
 
 local M = {}
 
@@ -24,6 +24,31 @@ local variants = function()
     vim.list_extend(all, M.words[key])
   end
   return all
+end
+
+-- Highlighting is on by default and off in an Obsidian vault.
+-- `b:markers_hl` holds the state of one buffer: the default is stored on the first check, because
+-- the check searches the file system.
+local enabled = function(buf)
+  if vim.b[buf].markers_hl == nil then
+    vim.b[buf].markers_hl = vim.fs.root(buf, '.obsidian') == nil
+  end
+  return vim.b[buf].markers_hl
+end
+
+-- A `group` function that returns `nil` skips the match (`:h MiniHipatterns-examples`).
+-- Only the markers follow the toggle: the other highlighters of the buffer stay active.
+M.highlighter = function(words, group)
+  local hi = require('mini.extra').gen_highlighter.words(words, group)
+  hi.group = function(buf) return enabled(buf) and group or nil end
+  return hi
+end
+
+M.toggle = function()
+  local buf = vim.api.nvim_get_current_buf()
+  vim.b[buf].markers_hl = not enabled(buf)
+  MiniHipatterns.update(buf)
+  vim.notify('Marker highlighting ' .. (vim.b[buf].markers_hl and 'on' or 'off'))
 end
 
 -- This function does not use `MiniHipatterns.get_matches()`.

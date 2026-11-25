@@ -38,6 +38,13 @@ nmap('\\a', function()
   vim.notify('Autocompletion ' .. (vim.b.minicompletion_disable and 'off' or 'on'))
 end, "Toggle 'mini.completion' (buffer)")
 
+-- Toggle the FIXME/HACK/TODO/NOTE highlight for the current buffer (off by default in vaults).
+nmap(
+  '\\m',
+  function() require('config.markers').toggle() end,
+  'Toggle marker highlight (buffer)'
+)
+
 -- This mapping swaps adjacent arguments with 'mini.ai' `a` and 'mini.operators' `gx`.
 -- This mapping overrides `(` and `)` (`:h (`, `:h )`).
 vim.keymap.set('n', '(', 'gxiagxila', { remap = true, desc = 'Swap arg left' })

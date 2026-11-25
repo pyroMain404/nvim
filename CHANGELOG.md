@@ -1,5 +1,7 @@
 ## 2026-11-25
 
+- Add `\m` to toggle the FIXME/HACK/TODO/NOTE highlight for the current buffer. The highlight is off by default in Obsidian vaults.
+
 - Draw a separator between the body rows of markdown tables with the `grid` option of 'render-markdown.nvim'.
 
 - Breaking mapping change: enable `mappings.search` of 'mini.basics'. It adds search keys that open folds and clear the search highlight. Read `:h MiniBasics.config` for the list.
