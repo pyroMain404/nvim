@@ -36,6 +36,8 @@
 --         folder = 'templates',
 --         date_format = 'YYYY-MM-DD',
 --         substitutions = { vault = function() return 'journal' end },
+--         -- Notes from 'templates/person.md' go to 'people', not to `notes_subdir`.
+--         customizations = { person = { notes_subdir = 'people' } },
 --       },
 --     })
 --
