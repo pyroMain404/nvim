@@ -40,13 +40,13 @@ local vault_overrides = function(root)
   )
 end
 
--- HACK: obsidian.nvim 9af605a shows only `entry.text` when it exists.
+-- HACK: obsidian.nvim 979ee64 shows only `entry.text` when it exists.
 -- For ambiguous links, `text` contains the first line of each note, so all picker rows show the
 -- frontmatter `---`.
 -- The code shows the path.
 -- For entries at the start of a file, it also shows the first nonempty line after the frontmatter.
--- Delete this when `make_display()` shows the path itself (obsidian.nvim 9af605a,
--- locked 2026-11-11, not retested).
+-- Delete this when `make_display()` shows the path itself (obsidian.nvim 979ee64,
+-- locked 2026-11-25, not retested).
 local patch_make_display = function()
   local first_body_line = function(path)
     local ok, lines = pcall(vim.fn.readfile, path, '', 200)
@@ -126,7 +126,7 @@ local load_vault = function(spec, root)
     -- Upstream has it since obsidian-nvim/obsidian.nvim#1009, merged into this branch at 9af605a
     -- (2026-11-09).
     -- Return to 'https://github.com/obsidian-nvim/obsidian.nvim' when upstream merges the sync
-    -- options (obsidian.nvim 9af605a, locked 2026-11-09, not retested).
+    -- options (obsidian.nvim 979ee64, locked 2026-11-25, not retested).
     vim.pack.add({ spec })
     if #vim.api.nvim_get_runtime_file('lua/obsidian/init.lua', false) == 0 then
       vim.notify_once(
