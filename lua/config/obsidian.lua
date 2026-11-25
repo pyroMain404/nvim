@@ -208,7 +208,7 @@ function M.setup(spec)
 end
 
 -- Return a 'mini.starter' section function listing the most recent vaults from `v:oldfiles`.
--- Selecting one changes the cwd and reopens the start screen, which then shows the vault menu.
+-- Selecting one changes the cwd, rebuilds the menu for it and reopens the start screen.
 ---@param n integer maximum number of vaults
 ---@param skip? string vault root to leave out
 function M.recent_vaults(n, skip)
@@ -224,6 +224,12 @@ function M.recent_vaults(n, skip)
           name = vim.fs.basename(root),
           action = function()
             vim.cmd.cd(vim.fn.fnameescape(root))
+            -- `MiniStarter.config` was built once at startup, so `open()` would repeat the old menu.
+            MiniStarter.config = vim.tbl_extend(
+              'force',
+              MiniStarter.config,
+              require('config.starter').config()
+            )
             MiniStarter.open()
           end,
         })
