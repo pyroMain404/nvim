@@ -31,7 +31,7 @@ end
 -- the check searches the file system.
 local enabled = function(buf)
   if vim.b[buf].markers_hl == nil then
-    vim.b[buf].markers_hl = vim.fs.root(buf, '.obsidian') == nil
+    vim.b[buf].markers_hl = not require('config.obsidian').in_vault(buf)
   end
   return vim.b[buf].markers_hl
 end

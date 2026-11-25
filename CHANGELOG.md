@@ -1,5 +1,7 @@
 ## 2026-11-25
 
+- Turn off 'mini.completion' by default in Obsidian vault notes. `\a` turns it on for one buffer.
+
 - Add `\m` to toggle the FIXME/HACK/TODO/NOTE highlight for the current buffer. The highlight is off by default in Obsidian vaults.
 
 - Draw a separator between the body rows of markdown tables with the `grid` option of 'render-markdown.nvim'.

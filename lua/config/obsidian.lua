@@ -177,6 +177,10 @@ local setup_obsidian = function(spec, ev)
   if root then load_vault(spec, root) end
 end
 
+-- Return whether the buffer file is inside a vault, whatever its type.
+---@param buf integer
+function M.in_vault(buf) return find_vault_root(buf) ~= nil end
+
 -- No note buffer exists on the start screen to trigger the lazy load.
 local command = function(root, subcommand)
   load_vault(plugin_spec, root)

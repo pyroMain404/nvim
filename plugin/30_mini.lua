@@ -97,6 +97,19 @@ now_if_args(function()
   Config.new_autocmd('LspAttach', nil, on_attach, "Set 'omnifunc'")
 
   vim.lsp.config('*', { capabilities = MiniCompletion.get_lsp_capabilities() })
+
+  -- Completion is off by default in a vault; `\a` toggles it ('plugin/20_keymaps.lua').
+  local vault_off = function(ev)
+    if require('config.obsidian').in_vault(ev.buf) then
+      vim.b[ev.buf].minicompletion_disable = true
+    end
+  end
+  Config.new_autocmd(
+    { 'BufReadPost', 'BufNewFile' },
+    { '*.md', '*.markdown', '*.qmd' },
+    vault_off,
+    'Disable completion in a vault note'
+  )
 end)
 
 -- This block sets the file explorer (`:h MiniFiles-navigation`).
