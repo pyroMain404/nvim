@@ -21,6 +21,7 @@ now(
       mappings = {
         windows = true,
         move_with_alt = true,
+        search = true,
       },
     })
   end

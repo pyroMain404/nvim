@@ -2,6 +2,8 @@
 
 - Draw a separator between the body rows of markdown tables with the `grid` option of 'render-markdown.nvim'.
 
+- Breaking mapping change: enable `mappings.search` of 'mini.basics'. It adds search keys that open folds and clear the search highlight. Read `:h MiniBasics.config` for the list.
+
 ## 2026-11-17
 
 - Show a "Recent vaults" section (maximum three) in the start menu. Select a vault to change the cwd and open its menu.
