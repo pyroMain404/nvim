@@ -134,6 +134,8 @@ now_if_args(function()
     render_modes = { 'n', 'v', 'V', '\22', 'i', 'c', 't' },
     -- Do not reveal table borders on the cursor line because they cover the source.
     anti_conceal = { enabled = true, ignore = { table_border = true } },
+    -- Draw a separator between body rows so each row reads as one line (`:h render-markdown-pipe_table`).
+    pipe_table = { grid = true },
     -- NOTE: Footnotes show as `(†name)` in plain letters.
     -- `prefix` keeps the dagger inside the parentheses; `icon` would put it outside.
     -- `[[#Heading]]` has no icon; 'lua/config/markdown.lua' draws its `§`.

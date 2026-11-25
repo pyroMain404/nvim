@@ -1,3 +1,7 @@
+## 2026-11-25
+
+- Draw a separator between the body rows of markdown tables with the `grid` option of 'render-markdown.nvim'.
+
 ## 2026-11-17
 
 - Show a "Recent vaults" section (maximum three) in the start menu. Select a vault to change the cwd and open its menu.
