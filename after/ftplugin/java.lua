@@ -35,6 +35,21 @@ local found = vim.fs.find('pom.xml', {
 
 if found then
   ft.maven(found)
+
+  -- 'automatic' build updates can rewrite the '.classpath' while a checkout removes files.
+  -- This command makes jdtls read the nearest 'pom.xml' again (`java/projectConfigurationUpdate`).
+  vim.api.nvim_buf_create_user_command(0, 'JdtlsUpdateProject', function()
+    local client = vim.lsp.get_clients({ bufnr = 0, name = 'jdtls' })[1]
+    if client == nil then
+      return vim.notify('jdtls is not attached to this buffer', vim.log.levels.WARN)
+    end
+    client:notify(
+      'java/projectConfigurationUpdate',
+      { uri = vim.uri_from_fname(found) }
+    )
+    vim.notify('jdtls: updating ' .. vim.fn.fnamemodify(found, ':~:.'))
+  end, { desc = 'Update the jdtls project from its pom.xml' })
+  ft.undo('silent! delcommand JdtlsUpdateProject')
 else
   ft.build('javac')
   require('config.run').command(
