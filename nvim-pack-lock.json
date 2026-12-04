@@ -29,9 +29,8 @@
       "src": "https://github.com/nvim-treesitter/nvim-treesitter-textobjects"
     },
     "obsidian.nvim": {
-      "rev": "979ee64fe8667cf9f2233f2e93bbe3cf03dbbdca",
-      "src": "https://github.com/pyroMain404/obsidian.nvim",
-      "version": "'feat/frontmatter-sync-title'"
+      "rev": "b19c440f58457bacf7448d7f267d474208bd9685",
+      "src": "https://github.com/obsidian-nvim/obsidian.nvim"
     },
     "render-markdown.nvim": {
       "rev": "a67f826164c38c836fc6060f32b275c4c43317a7",
