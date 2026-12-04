@@ -36,7 +36,7 @@ Input: the lockfile diff. `$ARGUMENTS` may add focus or a pasted update report.
 | nvim-treesitter and friendly-snippets | `lua/config/toolchain.lua` parsers, `after/queries/**`, `after/snippets/**` |
 | nvim-lspconfig | `after/lsp/*.lua`, servers enabled in `toolchain.lua`, HACKs in `lua/config/lsp.lua` and `after/lsp/ts_ls.lua` |
 | render-markdown.nvim | `lua/config/markdown.lua` HACKs, setup in `plugin/40_plugins.lua`, table history in `CHANGELOG.md` |
-| obsidian.nvim (fork) | `lua/config/obsidian.lua` HACKs, setup in `plugin/40_plugins.lua`, `<Leader>lr`, plugin `CHANGELOG.md` |
+| obsidian.nvim (upstream) | `lua/config/obsidian.lua` HACKs, setup in `plugin/40_plugins.lua`, `<Leader>lr`, plugin `CHANGELOG.md` |
 
 Add or remove slices to match the plugins in the report.
 
