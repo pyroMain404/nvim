@@ -333,11 +333,13 @@ later(function() require('mini.pairs').setup() end)
 
 -- This block sets the picker (`:h MiniPick-overview`).
 -- 'plugin/20_keymaps.lua' defines its mappings.
-later(
-  function()
-    require('mini.pick').setup({ source = { show = require('config.pick').show } })
-  end
-)
+later(function()
+  local pick = require('config.pick')
+  require('mini.pick').setup({
+    source = { show = pick.show },
+    mappings = pick.mappings,
+  })
+end)
 
 -- Load snippets from 'snippets/', 'after/snippets/' and 'friendly-snippets'.
 -- See `:h MiniSnippets-overview`.

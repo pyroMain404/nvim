@@ -1,5 +1,7 @@
 ## 2026-11-25
 
+- Breaking mapping change: in 'mini.pick', `<C-h>` deletes a character as in Insert mode, and `<Home>`/`<End>` move the caret to the prompt start/end. `scroll_left` moves from `<C-h>` to `<M-h>`.
+
 - Turn off 'mini.completion' by default in Obsidian vault notes. `\a` turns it on for one buffer.
 
 - Add `\m` to toggle the FIXME/HACK/TODO/NOTE highlight for the current buffer. The highlight is off by default in Obsidian vaults.
