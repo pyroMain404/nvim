@@ -2,6 +2,8 @@
 
 - Inlay hints are on for every language server; `\I` toggles them.
 
+- jdtls shows reference lenses, null analysis diagnostics, and guessed method arguments with first-letter case matching. In Java buffers `\R` toggles the reference lenses and `\A` the completion tuning; `\d` hides the null analysis with the other diagnostics.
+
 - LSP workspace symbols (`<Space>fs`) show the symbol first and its location after it. A class from a jar shows the jar name, not its `jdt://` URI.
 
 ## 2026-11-25

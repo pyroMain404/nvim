@@ -195,6 +195,15 @@ return {
 
       -- This supplies the signature window of 'mini.completion' (`:h MiniCompletion.config`).
       signatureHelp = { enabled = true },
+
+      -- 'after/ftplugin/java.lua' toggles these with `\R` and `\A`.
+      -- The null analysis reports diagnostics, so `\d` hides them with the rest.
+      referencesCodeLens = { enabled = true },
+      compile = { nullAnalysis = { mode = 'automatic' } },
+      completion = {
+        guessMethodArguments = 'insertBestGuessedArguments',
+        matchCase = 'firstLetter',
+      },
     },
   },
 }

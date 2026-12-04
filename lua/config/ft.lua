@@ -37,4 +37,12 @@ function M.maven(pom)
   )
 end
 
+-- Map `lhs` in this buffer to flip `values` of the `server` client (`toggle_settings()` in
+-- 'lua/config/lsp.lua'); the filetype change removes the mapping.
+function M.lsp_toggle(server, lhs, label, values)
+  local rhs = function() require('config.lsp').toggle_settings(server, label, values) end
+  vim.keymap.set('n', lhs, rhs, { buffer = true, desc = 'Toggle ' .. label })
+  M.undo('silent! nunmap <buffer> ' .. lhs)
+end
+
 return M

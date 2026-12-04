@@ -437,6 +437,32 @@ M.notify_sort = function(notifications)
   return MiniNotify.default_sort(shown)
 end
 
+-- Flip server settings for the clients named `name` in this buffer. `values` lists
+-- `{ 'dotted.key', on, off }`; the first key decides the new state.
+-- `workspace/didChangeConfiguration` applies them without a server restart.
+M.toggle_settings = function(name, label, values)
+  local enable
+  for _, client in ipairs(vim.lsp.get_clients({ bufnr = 0, name = name })) do
+    for _, v in ipairs(values) do
+      local keys = vim.split(v[1], '.', { plain = true })
+      if enable == nil then
+        enable = vim.tbl_get(client.settings, unpack(keys)) ~= v[2]
+      end
+      local t = client.settings
+      for i = 1, #keys - 1 do
+        t[keys[i]] = t[keys[i]] or {}
+        t = t[keys[i]]
+      end
+      t[keys[#keys]] = enable and v[2] or v[3]
+    end
+    client:notify('workspace/didChangeConfiguration', { settings = client.settings })
+  end
+  if enable == nil then
+    return vim.notify(name .. ' is not attached to this buffer', vim.log.levels.WARN)
+  end
+  vim.notify(label .. (enable and ' on' or ' off'))
+end
+
 M.setup = function()
   patch_rename()
   add_show_references()

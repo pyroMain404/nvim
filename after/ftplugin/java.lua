@@ -11,6 +11,15 @@ local ft = require('config.ft')
 
 ft.ts_fold()
 
+-- Toggles for the jdtls settings in 'after/lsp/jdtls.lua', beside the 'mini.basics' toggles.
+ft.lsp_toggle('jdtls', '\\R', 'reference lenses', {
+  { 'java.referencesCodeLens.enabled', true, false },
+})
+ft.lsp_toggle('jdtls', '\\A', 'completion tuning', {
+  { 'java.completion.guessMethodArguments', 'insertBestGuessedArguments', 'off' },
+  { 'java.completion.matchCase', 'firstLetter', 'off' },
+})
+
 -- NOTE: A Surefire failure entry contains the first stack frame, inside JUnit (Neovim 0.12.4).
 -- The test frame is a few entries below.
 --
