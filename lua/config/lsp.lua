@@ -463,6 +463,13 @@ M.toggle_settings = function(name, label, values)
   vim.notify(label .. (enable and ' on' or ' off'))
 end
 
+M.organize_imports = function()
+  vim.lsp.buf.code_action({
+    context = { only = { 'source.organizeImports' } },
+    apply = true,
+  })
+end
+
 M.setup = function()
   patch_rename()
   add_show_references()

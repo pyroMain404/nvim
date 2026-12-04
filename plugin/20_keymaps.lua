@@ -223,6 +223,7 @@ nmap_leader('lF', "<Cmd>lua require('config.format').buffer()<CR>",  'Format buf
 nmap_leader('li', '<Cmd>lua vim.lsp.buf.implementation()<CR>',       'Implementation')
 nmap_leader('lh', '<Cmd>lua vim.lsp.buf.hover()<CR>',                'Hover')
 nmap_leader('ll', '<Cmd>lua vim.lsp.codelens.run()<CR>',             'Lens')
+nmap_leader('lo', "<Cmd>lua require('config.lsp').organize_imports()<CR>", 'Organize imports')
 nmap_leader('lr', '<Cmd>lua vim.lsp.buf.rename()<CR>',               'Rename')
 nmap_leader('lR', '<Cmd>lua vim.lsp.buf.references()<CR>',           'References')
 nmap_leader('ls', '<Cmd>lua vim.lsp.buf.definition()<CR>',           'Source definition')
