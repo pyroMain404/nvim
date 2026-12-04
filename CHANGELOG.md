@@ -1,5 +1,7 @@
 ## 2026-12-04
 
+- 'obsidian.nvim' comes from 'obsidian-nvim/obsidian.nvim' again. A rename no longer syncs the `title` and the first heading.
+
 - Inlay hints are on for every language server; `\I` toggles them.
 
 - jdtls shows reference lenses, null analysis diagnostics, and guessed method arguments with first-letter case matching. In Java buffers `\R` toggles the reference lenses and `\A` the completion tuning; `\d` hides the null analysis with the other diagnostics.

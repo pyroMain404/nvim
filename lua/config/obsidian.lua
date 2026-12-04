@@ -119,14 +119,6 @@ local load_vault = function(spec, root)
   if obsidian_roots[root] then return end
 
   if not obsidian_loaded then
-    -- HACK: obsidian.nvim cannot sync a `title` or first heading equal to the `id` during rename.
-    -- This fork branch adds `frontmatter.sync_title`, `note.sync_heading`, and `note.sync_filename`
-    -- to upstream main.
-    -- The fork branch carried the element rename.
-    -- Upstream has it since obsidian-nvim/obsidian.nvim#1009, merged into this branch at 9af605a
-    -- (2026-11-09).
-    -- Return to 'https://github.com/obsidian-nvim/obsidian.nvim' when upstream merges the sync
-    -- options (obsidian.nvim 979ee64, locked 2026-11-25, not retested).
     vim.pack.add({ spec })
     if #vim.api.nvim_get_runtime_file('lua/obsidian/init.lua', false) == 0 then
       vim.notify_once(
@@ -139,9 +131,6 @@ local load_vault = function(spec, root)
     vim.g.obsidian_default_keymap = false
     require('obsidian').setup({
       legacy_commands = false,
-      -- See 'docs/Frontmatter.md' and 'docs/Note.md' of the plugin.
-      frontmatter = { sync_title = true },
-      note = { sync_heading = true, sync_filename = true },
       picker = { name = 'mini.pick' },
       templates = {
         substitutions = {

@@ -179,8 +179,7 @@ end)
 now_if_args(
   function()
     require('config.obsidian').setup({
-      src = 'https://github.com/pyroMain404/obsidian.nvim',
-      version = 'feat/frontmatter-sync-title',
+      src = 'https://github.com/obsidian-nvim/obsidian.nvim',
     })
   end
 )
