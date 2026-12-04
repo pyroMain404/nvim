@@ -1,3 +1,7 @@
+## 2026-12-04
+
+- LSP workspace symbols (`<Space>fs`) show the symbol first and its location after it. A class from a jar shows the jar name, not its `jdt://` URI.
+
 ## 2026-11-25
 
 - Turn off 'mini.completion' by default in Obsidian vault notes. `\a` turns it on for one buffer.
