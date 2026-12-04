@@ -183,7 +183,7 @@ nmap_leader('fm', '<Cmd>Pick git_hunks<CR>',                         'Modified h
 nmap_leader('fM', pick_buf_path('git_hunks'),                        'Modified hunks (buf)')
 nmap_leader('fr', '<Cmd>Pick resume<CR>',                            'Resume')
 nmap_leader('fR', '<Cmd>Pick lsp scope="references"<CR>',            'References (LSP)')
-nmap_leader('fs', '<Cmd>Pick lsp scope="workspace_symbol_live"<CR>', 'Symbols workspace (live)')
+nmap_leader('fs', "<Cmd>lua require('config.pick').workspace_symbols()<CR>", 'Symbols workspace (live)')
 nmap_leader('fS', '<Cmd>Pick lsp scope="document_symbol"<CR>',       'Symbols document')
 nmap_leader('ft', '<Cmd>HipatternsLoc<CR>',                          'Todo/Fixme/Hack/Note (buf)')
 nmap_leader('fT', '<Cmd>HipatternsGrep<CR>',                         'Todo/Fixme/Hack/Note (all)')

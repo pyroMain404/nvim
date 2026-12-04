@@ -6,6 +6,8 @@
 
 - `<Space>lo` organizes the imports of the file.
 
+- The workspace symbol search (`<Space>fs`) sends the query 300 ms after the last keystroke.
+
 - The 'jdtls' workspace symbol search finds methods of project source files, not only types. Restart 'jdtls' to apply the setting.
 
 - LSP workspace symbols (`<Space>fs`) show the symbol first and its location after it. A class from a jar shows the jar name, not its `jdt://` URI.
