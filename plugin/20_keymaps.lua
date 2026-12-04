@@ -45,6 +45,13 @@ nmap(
   'Toggle marker highlight (buffer)'
 )
 
+-- Inlay hints are on for every server ('lua/config/lsp.lua'); `:h vim.lsp.inlay_hint`.
+nmap('\\I', function()
+  local on = not vim.lsp.inlay_hint.is_enabled()
+  vim.lsp.inlay_hint.enable(on)
+  vim.notify('Inlay hints ' .. (on and 'on' or 'off'))
+end, 'Toggle inlay hints')
+
 -- This mapping swaps adjacent arguments with 'mini.ai' `a` and 'mini.operators' `gx`.
 -- This mapping overrides `(` and `)` (`:h (`, `:h )`).
 vim.keymap.set('n', '(', 'gxiagxila', { remap = true, desc = 'Swap arg left' })

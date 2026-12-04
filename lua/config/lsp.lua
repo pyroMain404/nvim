@@ -442,6 +442,7 @@ M.setup = function()
   add_show_references()
   add_hover_chain()
   vim.lsp.codelens.enable(true)
+  vim.lsp.inlay_hint.enable(true)
 end
 
 return M
