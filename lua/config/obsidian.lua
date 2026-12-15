@@ -132,6 +132,8 @@ local load_vault = function(spec, root)
     require('obsidian').setup({
       legacy_commands = false,
       picker = { name = 'mini.pick' },
+      -- 'render-markdown.nvim' renders notes; the plugin stopped detecting it on its own.
+      ui = { enabled = false },
       templates = {
         substitutions = {
           -- This aliases 'tmpl_persona', which Obsidian's Templates cannot compute.
