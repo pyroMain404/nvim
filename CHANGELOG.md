@@ -1,5 +1,7 @@
 ## 2026-12-16
 
+- A vault picked from the start screen runs its trusted '.nvim.lua': its `start` items show in the new menu, and the vault settings apply before the first note opens.
+
 - Spell checking also checks Spanish ('spelllang' is `en,it,es`); `3zg` keeps a word in 'spell/es.utf-8.add'.
 
 - In an Obsidian vault, embedded notes (`![[note#heading]]`) hide in source (`<Space>om`). The link line shows only the heading, except under the cursor in live, and the content below shows tables as grids and headings in heading colors.

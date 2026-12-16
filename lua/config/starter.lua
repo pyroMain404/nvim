@@ -60,14 +60,15 @@ local function merge_items(base_items, project_items)
 end
 
 -- This function applies the project's `start` contract from 'lua/config/project.lua' to `base`,
--- the context menu or `nil`.
+-- the context menu or `nil`. `root` selects the project; `nil` selects the nearest at startup.
 -- With `merge` and a base, it uses the project header if present and merges the items.
 -- Otherwise (`substitute`, or `merge` without a base), it returns only the project menu, with no
 -- builtin items after it.
 -- The project owns the menu.
 -- `merge` can have no base because the default screen is never a base.
-local function project_menu(base)
-  local start, root = require('config.project').contract('start')
+local function project_menu(base, root)
+  local start
+  start, root = require('config.project').contract('start', root)
   if not start then return base end
   if start.strategy == 'merge' and base then
     return vim.tbl_extend('force', base, {
@@ -89,9 +90,10 @@ end
 
 --- Return the argument for `MiniStarter.setup()`.
 --- Outside a vault and a project it is the default screen plus recent vaults.
-function M.config()
+---@param root? string project whose `start` contract applies, default the startup one
+function M.config(root)
   local base = context_menu()
-  local ok, config = pcall(project_menu, base)
+  local ok, config = pcall(project_menu, base, root)
   if not ok then
     -- A broken project must not leave Neovim without a start screen.
     vim.notify(('Starter menu project: %s'):format(config), vim.log.levels.WARN)

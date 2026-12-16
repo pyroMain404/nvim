@@ -409,7 +409,8 @@ function M.setup(spec)
 end
 
 -- Return a 'mini.starter' section function listing the most recent vaults from `v:oldfiles`.
--- Selecting one changes the cwd, rebuilds the menu for it and reopens the start screen.
+-- Selecting one runs the vault '.nvim.lua', changes the cwd, rebuilds the menu for it and reopens
+-- the start screen.
 ---@param n integer maximum number of vaults
 ---@param skip? string vault root to leave out
 function M.recent_vaults(n, skip)
@@ -424,12 +425,15 @@ function M.recent_vaults(n, skip)
           section = 'Recent vaults',
           name = vim.fs.basename(root),
           action = function()
+            -- 'exrc' ran only the files above the startup directory.
+            -- After (v)iew, keep this menu: pick the vault again once the file is trusted.
+            if require('config.project').source(root) then return end
             vim.cmd.cd(vim.fn.fnameescape(root))
             -- `MiniStarter.config` was built once at startup, so `open()` would repeat the old menu.
             MiniStarter.config = vim.tbl_extend(
               'force',
               MiniStarter.config,
-              require('config.starter').config()
+              require('config.starter').config(root)
             )
             MiniStarter.open()
           end,

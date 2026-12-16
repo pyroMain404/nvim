@@ -43,10 +43,11 @@
 --
 -- NOTE: 'exrc' sources files from every parent directory, nearest first; the first valid `set()`
 -- wins.
--- NOTE: The config reads `start` at startup, `run` when `:Run` starts, and `obsidian` on the
--- first visit of the vault. Restart Neovim to apply a change.
+-- NOTE: The config reads `start` at startup and when a vault is picked from the start screen, `run`
+-- when `:Run` starts, and `obsidian` on the first visit of the vault. Restart Neovim to apply a
+-- change.
 -- NOTE: 'exrc' runs only the files above the startup directory. On the first visit of another
--- vault, `source()` runs the '.nvim.lua' of that vault.
+-- vault, or when it is picked from the start screen, `source()` runs the '.nvim.lua' of that vault.
 
 local M = {}
 
@@ -165,6 +166,7 @@ function M.set(name, spec)
 end
 
 --- Run '<root>/.nvim.lua' once if 'exrc' did not run it at startup. It asks for `:trust`.
+--- Return `true` if the user chose (v)iew: the file is open in a split and did not run.
 function M.source(root)
   local file = root .. '/.nvim.lua'
   if sourced[file] then return end
@@ -172,7 +174,13 @@ function M.source(root)
   if vim.fs.relpath(root, Config.exrc_dir) or vim.fn.filereadable(file) == 0 then
     return
   end
+  local win = vim.api.nvim_get_current_win()
   local code = vim.secure.read(file)
+  -- (v)iew runs `:sview` and returns `nil`. Ask again next time, so a `:trust` there counts.
+  if vim.api.nvim_get_current_win() ~= win then
+    sourced[file] = nil
+    return true
+  end
   if not code then return end
   local chunk, err = loadstring(code, '@' .. file)
   local ok = chunk ~= nil
