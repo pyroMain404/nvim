@@ -143,6 +143,8 @@ local patch_embed = function()
   local embed = require('obsidian.embed')
   local ns = vim.api.nvim_create_namespace('obsidian-nvim-embeds')
   local title_ns = vim.api.nvim_create_namespace('config.obsidian.embed_title')
+  -- A line that holds only `![[note#heading]]`.
+  local embed_line = '^%s*!%[%[[^%]]-#[^%^%]][^%]]*%]%]%s*$'
   -- Per buffer, the heading chunk of each title extmark id.
   local titles = {}
 
@@ -156,7 +158,9 @@ local patch_embed = function()
       local pos =
         vim.api.nvim_buf_get_extmark_by_id(buf, title_ns, id, { details = true })
       if pos[1] and not pos[3].invalid then
-        local show = pos[1] ~= cursor
+        -- Edits move the anchor with its `]`: show the title only while the line is the link.
+        local line = vim.api.nvim_buf_get_lines(buf, pos[1], pos[1] + 1, false)[1]
+        local show = pos[1] ~= cursor and line:find(embed_line)
         vim.api.nvim_buf_set_extmark(buf, title_ns, pos[1], pos[2], {
           id = id,
           end_row = pos[3].end_row,
@@ -204,7 +208,7 @@ local patch_embed = function()
       if
         title
         and tostring(title[2]):find('^RenderMarkdownH%d$')
-        and line:find('^%s*!%[%[[^%]]-#[^%^%]][^%]]*%]%]%s*$')
+        and line:find(embed_line)
       then
         vim.api.nvim_buf_del_extmark(buf, ns, mark[1])
         vim.api.nvim_buf_set_extmark(buf, ns, row, 0, {
