@@ -171,6 +171,9 @@ local patch_embed = function()
           virt_text = show and { chunk, { (' '):rep(vim.o.columns) } } or nil,
           virt_text_win_col = show and 0 or nil,
           hl_mode = 'combine',
+          -- 'mini.hipatterns' recreates its `§` with the default 4096, and at equal priority the
+          -- newest extmark draws on top.
+          priority = 4097,
         })
       end
     end
