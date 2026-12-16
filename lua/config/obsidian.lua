@@ -227,10 +227,18 @@ local patch_embed = function()
     local group =
       vim.api.nvim_create_augroup('config.obsidian.embed.' .. buf, { clear = true })
     if vim.b[buf].markdown_om == 'live' then
-      vim.api.nvim_create_autocmd({ 'CursorMoved', 'CursorMovedI' }, {
+      local last_row
+      local events = { 'CursorMoved', 'CursorMovedI', 'TextChanged', 'TextChangedI' }
+      vim.api.nvim_create_autocmd(events, {
         group = group,
         buffer = buf,
-        callback = function() draw_titles(buf) end,
+        callback = function(ev)
+          -- A cursor move changes which title shows only when it changes row.
+          local row = vim.fn.line('.')
+          if row == last_row and ev.event:find('^Cursor') then return end
+          last_row = row
+          draw_titles(buf)
+        end,
       })
     end
   end
