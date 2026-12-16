@@ -149,7 +149,8 @@ local patch_embed = function()
   local titles = {}
 
   -- Live shows the source of the cursor line, like the 'render-markdown.nvim' anti-conceal.
-  -- shortcut: a link line that wraps shows its tail; clip it if long links get embedded.
+  -- shortcut: Neovim counts concealed text when it wraps, so a link longer than the window keeps
+  -- an empty wrapped row, and the title lands there if the `#` lies past the window width.
   local draw_titles = function(buf)
     local cursor = vim.b[buf].markdown_om == 'live'
       and buf == vim.api.nvim_get_current_buf()
@@ -158,7 +159,7 @@ local patch_embed = function()
       local pos =
         vim.api.nvim_buf_get_extmark_by_id(buf, title_ns, id, { details = true })
       if pos[1] and not pos[3].invalid then
-        -- Edits move the anchor with its `]`: show the title only while the line is the link.
+        -- Edits move the extmark with the text: show the title only while the line is the link.
         local line = vim.api.nvim_buf_get_lines(buf, pos[1], pos[1] + 1, false)[1]
         local show = pos[1] ~= cursor and line:find(embed_line)
         vim.api.nvim_buf_set_extmark(buf, title_ns, pos[1], pos[2], {
@@ -166,6 +167,7 @@ local patch_embed = function()
           end_row = pos[3].end_row,
           end_col = pos[3].end_col,
           invalidate = true,
+          conceal = show and '' or nil,
           virt_text = show and { chunk, { (' '):rep(vim.o.columns) } } or nil,
           virt_text_win_col = show and 0 or nil,
           hl_mode = 'combine',
@@ -214,9 +216,10 @@ local patch_embed = function()
         vim.api.nvim_buf_set_extmark(buf, ns, row, 0, {
           virt_lines = virt[2] and vim.list_slice(virt, 2) or nil,
         })
-        -- Overlays draw by buffer column: anchored on the last `]`, the title covers the `§`
-        -- that 'lua/config/markdown.lua' lays over the `#`. Deleting the link invalidates it.
-        local id = vim.api.nvim_buf_set_extmark(buf, title_ns, row, #line - 1, {
+        -- On the `#` the title draws over the `§` of 'lua/config/markdown.lua': on one column,
+        -- overlays draw by priority. It conceals the rest, which would wrap below it.
+        local hash = line:find('#', 1, true) - 1
+        local id = vim.api.nvim_buf_set_extmark(buf, title_ns, row, hash, {
           end_col = #line,
           invalidate = true,
         })
