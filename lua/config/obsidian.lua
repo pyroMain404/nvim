@@ -77,6 +77,196 @@ local patch_make_display = function()
   end
 end
 
+-- Draw the GFM pipe table `rows` (header, delimiter, body) as a grid like
+-- 'render-markdown.nvim' with `pipe_table.grid`.
+-- shortcut: an escaped `\|` or a `|` in a code span splits a cell; parse cells if notes use them.
+local table_grid = function(rows)
+  local split = function(line)
+    local cells =
+      vim.split(vim.trim(line):gsub('^|', ''):gsub('|$', ''), '|', { plain = true })
+    return vim.tbl_map(vim.trim, cells)
+  end
+  local head = split(rows[1])
+  local align = vim.tbl_map(
+    function(cell)
+      return cell:find(':$') and (cell:find('^:') and 'center' or 'right') or 'left'
+    end,
+    split(rows[2])
+  )
+  local body = vim.tbl_map(split, vim.list_slice(rows, 3))
+  local widths = {}
+  for c, cell in ipairs(head) do
+    widths[c] = vim.fn.strdisplaywidth(cell)
+    for _, cells in ipairs(body) do
+      widths[c] = math.max(widths[c], vim.fn.strdisplaywidth(cells[c] or ''))
+    end
+  end
+  local rule = function(left, mid, right)
+    local parts = vim.tbl_map(function(w) return ('─'):rep(w + 2) end, widths)
+    return { { left .. table.concat(parts, mid) .. right, 'RenderMarkdownTableRow' } }
+  end
+  -- Table groups color borders only; cell text uses the groups of the Markdown highlight query.
+  local row = function(cells, border, text_hl)
+    local chunks = { { '│', border } }
+    for c, w in ipairs(widths) do
+      local text = cells[c] or ''
+      local gap = w - vim.fn.strdisplaywidth(text)
+      local pad = align[c] == 'right' and gap
+        or align[c] == 'center' and math.floor(gap / 2)
+        or 0
+      chunks[#chunks + 1] =
+        { (' '):rep(pad + 1) .. text .. (' '):rep(gap - pad + 1), text_hl }
+      chunks[#chunks + 1] = { '│', border }
+    end
+    return chunks
+  end
+  local out = {
+    rule('┌', '┬', '┐'),
+    row(head, 'RenderMarkdownTableHead', '@markup.heading'),
+    rule('├', '┼', '┤'),
+  }
+  for i, cells in ipairs(body) do
+    if i > 1 then out[#out + 1] = rule('├', '┼', '┤') end
+    out[#out + 1] = row(cells, 'RenderMarkdownTableRow', 'Normal')
+  end
+  out[#out + 1] = rule('└', '┴', '┘')
+  return out
+end
+
+-- HACK: obsidian.nvim b19c440 draws note embeds as raw Markdown `virt_lines` on every note.
+-- 'render-markdown.nvim' never renders virtual lines, so tables and headings stay raw.
+-- Embeds hide in source and show headings in heading colors and tables as grids. An embedded
+-- heading covers its link line instead of opening the virtual lines.
+-- Delete this when the plugin offers an embed render option (obsidian.nvim b19c440,
+-- locked 2026-12-16, not retested).
+local patch_embed = function()
+  local embed = require('obsidian.embed')
+  local ns = vim.api.nvim_create_namespace('obsidian-nvim-embeds')
+  local title_ns = vim.api.nvim_create_namespace('config.obsidian.embed_title')
+  -- Per buffer, the heading chunk of each title extmark id.
+  local titles = {}
+
+  -- Live shows the source of the cursor line, like the 'render-markdown.nvim' anti-conceal.
+  -- shortcut: a link line that wraps shows its tail; clip it if long links get embedded.
+  local draw_titles = function(buf)
+    local cursor = vim.b[buf].markdown_om == 'live'
+      and buf == vim.api.nvim_get_current_buf()
+      and vim.fn.line('.') - 1
+    for id, chunk in pairs(titles[buf] or {}) do
+      local pos =
+        vim.api.nvim_buf_get_extmark_by_id(buf, title_ns, id, { details = true })
+      if pos[1] and not pos[3].invalid then
+        local show = pos[1] ~= cursor
+        vim.api.nvim_buf_set_extmark(buf, title_ns, pos[1], pos[2], {
+          id = id,
+          end_row = pos[3].end_row,
+          end_col = pos[3].end_col,
+          invalidate = true,
+          virt_text = show and { chunk, { (' '):rep(vim.o.columns) } } or nil,
+          virt_text_win_col = show and 0 or nil,
+          hl_mode = 'combine',
+        })
+      end
+    end
+  end
+
+  local attach = embed.attach
+  -- `b:markdown_om` is the state from 'lua/config/markdown.lua', which calls this on each change.
+  embed.attach = function(buf)
+    if vim.b[buf].markdown_om == 'source' then return embed.detach(buf) end
+    attach(buf)
+  end
+
+  local detach = embed.detach
+  embed.detach = function(buf)
+    detach(buf)
+    titles[buf] = nil
+    pcall(vim.api.nvim_del_augroup_by_name, 'config.obsidian.embed.' .. buf)
+    if vim.api.nvim_buf_is_valid(buf) then
+      vim.api.nvim_buf_clear_namespace(buf, title_ns, 0, -1)
+    end
+  end
+
+  -- The heading of `![[note#heading]]` leaves the virtual lines and covers the link, which stays
+  -- a real line for the cursor.
+  local refresh = embed.refresh
+  embed.refresh = function(buf)
+    refresh(buf)
+    if not vim.api.nvim_buf_is_valid(buf) then return end
+    vim.api.nvim_buf_clear_namespace(buf, title_ns, 0, -1)
+    titles[buf] = {}
+    local marks = vim.api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true })
+    for _, mark in ipairs(marks) do
+      local row, virt = mark[2], mark[4].virt_lines
+      local line = vim.api.nvim_buf_get_lines(buf, row, row + 1, false)[1]
+      -- The first virtual line is the separator chunk plus the heading chunk.
+      local title = #virt[1] == 2 and virt[1][2]
+      if
+        title
+        and tostring(title[2]):find('^RenderMarkdownH%d$')
+        and line:find('^%s*!%[%[[^%]]-#[^%^%]][^%]]*%]%]%s*$')
+      then
+        local from = 2
+        while virt[from] and #virt[from] == 1 do
+          from = from + 1
+        end
+        vim.api.nvim_buf_del_extmark(buf, ns, mark[1])
+        vim.api.nvim_buf_set_extmark(buf, ns, row, 0, {
+          virt_lines = virt[from] and vim.list_slice(virt, from) or nil,
+        })
+        -- Overlays draw by buffer column: anchored on the last `]`, the title covers the `§`
+        -- that 'lua/config/markdown.lua' lays over the `#`. Deleting the link invalidates it.
+        local id = vim.api.nvim_buf_set_extmark(buf, title_ns, row, #line - 1, {
+          end_col = #line,
+          invalidate = true,
+        })
+        titles[buf][id] = title
+      end
+    end
+    draw_titles(buf)
+    local group =
+      vim.api.nvim_create_augroup('config.obsidian.embed.' .. buf, { clear = true })
+    if vim.b[buf].markdown_om == 'live' then
+      vim.api.nvim_create_autocmd({ 'CursorMoved', 'CursorMovedI' }, {
+        group = group,
+        buffer = buf,
+        callback = function() draw_titles(buf) end,
+      })
+    end
+  end
+
+  local ts = require('obsidian.ts')
+  local to_virt_lines = ts.to_virt_lines
+  ts.to_virt_lines = function(lines)
+    local raw, out, fence, i = to_virt_lines(lines), {}, false, 1
+    while i <= #lines do
+      local line = lines[i]
+      if line:find('^%s*```') or line:find('^%s*~~~') then fence = not fence end
+      local hashes, title = line:match('^(#+)%s+(.*)')
+      -- shortcut: a table without a leading `|` stays raw; detect it if notes use that form.
+      local is_table = not fence
+        and line:find('^%s*|')
+        and lines[i + 1]
+        and lines[i + 1]:find('^%s*|[%s:|-]*$')
+        and lines[i + 1]:find('-')
+      if is_table then
+        local last = i + 1
+        while lines[last + 1] and lines[last + 1]:find('^%s*|') do
+          last = last + 1
+        end
+        vim.list_extend(out, table_grid(vim.list_slice(lines, i, last)))
+        i = last + 1
+      else
+        local heading = not fence and hashes and #hashes <= 6
+        out[#out + 1] = heading and { { title, 'RenderMarkdownH' .. #hashes } }
+          or raw[i]
+        i = i + 1
+      end
+    end
+    return out
+  end
+end
+
 local enter_note = function(note)
   -- `<Leader>ej` opens the `:Obsidian` command picker, with selection commands in Visual mode.
   for mode, rhs in pairs({ n = '<Cmd>Obsidian<CR>', x = ':Obsidian<CR>' }) do
@@ -149,6 +339,7 @@ local load_vault = function(spec, root)
       },
     })
     patch_make_display()
+    patch_embed()
     obsidian_loaded = true
   else
     table.insert(

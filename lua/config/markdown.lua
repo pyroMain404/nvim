@@ -106,6 +106,10 @@ end
 
 local function set_state(state)
   vim.b.markdown_om = state
+  -- 'lua/config/obsidian.lua' hides note embeds in source.
+  if vim.b.obsidian_buffer then
+    require('obsidian.embed').attach(vim.api.nvim_get_current_buf())
+  end
   set_anti_conceal(state ~= 'reading')
   if state == 'source' then
     renderer_set(false)

@@ -1,3 +1,7 @@
+## 2026-12-16
+
+- In an Obsidian vault, embedded notes (`![[note#heading]]`) hide in source (`<Space>om`). The link line shows only the heading, except under the cursor in live, and the content below shows tables as grids and headings in heading colors.
+
 ## 2026-12-04
 
 - 'obsidian.nvim' comes from 'obsidian-nvim/obsidian.nvim' again. A rename no longer syncs the `title` and the first heading.
