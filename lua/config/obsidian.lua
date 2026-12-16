@@ -172,8 +172,9 @@ end
 ---@param buf integer
 function M.in_vault(buf) return find_vault_root(buf) ~= nil end
 
+-- Run `:Obsidian <subcommand>` in the vault `root`. A vault '.nvim.lua' uses it for start items.
 -- No note buffer exists on the start screen to trigger the lazy load.
-local command = function(root, subcommand)
+function M.command(root, subcommand)
   load_vault(plugin_spec, root)
   if not obsidian_loaded then return end -- load_vault() already reported why
   if Obsidian.workspace.name ~= root then require('obsidian.workspace').set(root) end
@@ -259,7 +260,7 @@ function M.starter_config()
     return {
       section = row[1],
       name = row[2],
-      action = function() command(root, row[3]) end,
+      action = function() M.command(root, row[3]) end,
     }
   end, rows)
   table.insert(items, {
