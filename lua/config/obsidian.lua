@@ -206,13 +206,9 @@ local patch_embed = function()
         and tostring(title[2]):find('^RenderMarkdownH%d$')
         and line:find('^%s*!%[%[[^%]]-#[^%^%]][^%]]*%]%]%s*$')
       then
-        local from = 2
-        while virt[from] and #virt[from] == 1 do
-          from = from + 1
-        end
         vim.api.nvim_buf_del_extmark(buf, ns, mark[1])
         vim.api.nvim_buf_set_extmark(buf, ns, row, 0, {
-          virt_lines = virt[from] and vim.list_slice(virt, from) or nil,
+          virt_lines = virt[2] and vim.list_slice(virt, 2) or nil,
         })
         -- Overlays draw by buffer column: anchored on the last `]`, the title covers the `§`
         -- that 'lua/config/markdown.lua' lays over the `#`. Deleting the link invalidates it.
