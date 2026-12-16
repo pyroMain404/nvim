@@ -14,8 +14,9 @@
 ---
 ---   expect: Map each name to a pattern. A name identifies an option, a variable,
 ---           or 'name', 'lines', 'cursor'. Patterns match `tostring(actual)`.
----           Options first pass through `vim.inspect()`: empty 'buftype' matches
----           `^""$`, not `^$`. A `cursor` includes braces (`{ 1, 0 }`).
+---           Options and variables first pass through `vim.inspect()`: empty 'buftype'
+---           matches `^""$`, not `^$`, and a string variable starts with `"`.
+---           A `cursor` includes braces (`{ 1, 0 }`).
 local here = vim.fs.dirname(debug.getinfo(1, 'S').source:sub(2))
 local P = dofile(here .. '/lib.lua')
 
