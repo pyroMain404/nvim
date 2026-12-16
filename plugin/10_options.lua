@@ -78,10 +78,10 @@ vim.o.shiftwidth    = 2       -- This value sets the number of spaces for indent
 vim.o.spelloptions  = 'camel' -- Spelling checks treat camelCase word parts as separate words.
 vim.o.tabstop       = 2       -- This value sets the number of spaces that a tab shows.
 
--- `zg` adds to the English spell file; `2zg` adds to the Italian file (`:h 'spellfile'`).
+-- `zg` adds to the English spell file, `2zg` to the Italian one, `3zg` to the Spanish one (`:h 'spellfile'`).
 local spell_dir = vim.fn.stdpath('config') .. '/spell'
-vim.o.spelllang = 'en,it'
-vim.o.spellfile = spell_dir .. '/en.utf-8.add,' .. spell_dir .. '/it.utf-8.add'
+vim.o.spelllang = 'en,it,es'
+vim.o.spellfile = spell_dir .. '/en.utf-8.add,' .. spell_dir .. '/it.utf-8.add,' .. spell_dir .. '/es.utf-8.add'
 
 vim.o.iskeyword = '@,48-57,_,192-255,-' -- A dash is part of the `word` textobject.
 

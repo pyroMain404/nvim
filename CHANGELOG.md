@@ -1,5 +1,7 @@
 ## 2026-12-16
 
+- Spell checking also checks Spanish ('spelllang' is `en,it,es`); `3zg` keeps a word in 'spell/es.utf-8.add'.
+
 - In an Obsidian vault, embedded notes (`![[note#heading]]`) hide in source (`<Space>om`). The link line shows only the heading, except under the cursor in live, and the content below shows tables as grids and headings in heading colors.
 
 ## 2026-12-04
