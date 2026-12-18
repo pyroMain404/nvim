@@ -57,7 +57,7 @@ vim.o.list           = true       -- This shows text indicators.
 vim.o.pumborder      = 'single'   -- The popup menu has a border.
 vim.o.pumheight      = 10         -- This limits the popup menu height.
 vim.o.pummaxwidth    = 100        -- This limits the popup menu width.
-vim.o.shortmess      = 'CFOSWaco' -- This disables some built-in completion messages.
+vim.o.shortmess      = 'CFOSWacot' -- Fewer completion messages; long file messages truncated.
 vim.o.smoothscroll   = true       -- Scrolling uses screen lines, not whole wrapped lines.
 vim.o.winborder      = 'single'   -- Floating windows have a border.
 
