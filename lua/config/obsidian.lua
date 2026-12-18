@@ -315,7 +315,12 @@ local enter_note = function(note)
     n = '<Cmd>Obsidian toggle_checkbox<CR>',
     x = ':Obsidian toggle_checkbox<CR>',
   }) do
-    vim.keymap.set(mode, '<Leader>oc', rhs, { buf = note.bufnr, desc = 'Toggle checkbox' })
+    vim.keymap.set(
+      mode,
+      '<Leader>oc',
+      rhs,
+      { buf = note.bufnr, desc = 'Toggle checkbox' }
+    )
   end
   -- 'includeexpr' cannot follow headings or `[[#heading]]`.
   -- NOTE: The plugin rewrites the link of a note it creates only when it gets the link range,

@@ -147,8 +147,16 @@ now_if_args(function()
     checkbox = {
       custom = {
         tilde = { raw = '[~]', rendered = '󰰱 ', highlight = 'RenderMarkdownWarn' },
-        important = { raw = '[!]', rendered = ' ', highlight = 'RenderMarkdownError' },
-        forward = { raw = '[>]', rendered = ' ', highlight = 'RenderMarkdownInfo' },
+        important = {
+          raw = '[!]',
+          rendered = ' ',
+          highlight = 'RenderMarkdownError',
+        },
+        forward = {
+          raw = '[>]',
+          rendered = ' ',
+          highlight = 'RenderMarkdownInfo',
+        },
       },
     },
     on = {
