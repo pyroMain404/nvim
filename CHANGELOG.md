@@ -1,5 +1,7 @@
 ## 2026-12-18
 
+- In an Obsidian vault, the menu of `:Obsidian` commands moves from `<Space>ej` to `<Space>ev` ("Esplora vault").
+
 - In an Obsidian vault, `gf` on a link to a missing note creates the note and keeps the link as written.
 
 - In an Obsidian vault, a note that embeds missing notes (`![[folder/note#heading]]`) opens and changes state at once. Before, each missing note scanned the vault (about 400 ms on Google Drive).

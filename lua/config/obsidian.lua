@@ -301,13 +301,13 @@ local patch_embed = function()
 end
 
 local enter_note = function(note)
-  -- `<Leader>ej` opens the `:Obsidian` command picker, with selection commands in Visual mode.
+  -- `<Leader>ev` opens the `:Obsidian` command picker, with selection commands in Visual mode.
   for mode, rhs in pairs({ n = '<Cmd>Obsidian<CR>', x = ':Obsidian<CR>' }) do
     vim.keymap.set(
       mode,
-      '<Leader>ej',
+      '<Leader>ev',
       rhs,
-      { buf = note.bufnr, desc = 'Obsidian commands' }
+      { buf = note.bufnr, desc = 'Esplora vault' }
     )
   end
   -- 'includeexpr' cannot follow headings or `[[#heading]]`.
