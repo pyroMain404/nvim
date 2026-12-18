@@ -178,6 +178,7 @@ function M.attach(buf)
     -- NOTE: This pattern has no syntax awareness, so it also matches `^word` at code-fence line
     -- ends.
     -- The `§` also appears in `source` and code. Only the first `#` of a link appears.
+    -- A link with an alias gets no `§`: rendering hides the target, so it would cover the alias.
     vim.b.minihipatterns_config = {
       highlighters = {
         block_id = {
@@ -185,7 +186,7 @@ function M.attach(buf)
           group = 'Comment',
         },
         section_sign = {
-          pattern = '%[%[[^%]|#]-()#()',
+          pattern = '%[%[[^%]|#]-()#()[^%]|]*%]%]',
           group = '',
           extmark_opts = {
             virt_text = { { '§', 'RenderMarkdownWikiLink' } },

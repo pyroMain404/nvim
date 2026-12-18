@@ -1,3 +1,7 @@
+## 2026-12-18
+
+- In Markdown, a wiki link with an alias (`[[note#heading|alias]]`) no longer shows a `§` over the first letter of the alias.
+
 ## 2026-12-16
 
 - A vault picked from the start screen runs its trusted '.nvim.lua': its `start` items show in the new menu, and the vault settings apply before the first note opens.
