@@ -2,6 +2,8 @@
 
 - In an Obsidian vault, `gf` on a link to a missing note creates the note and keeps the link as written.
 
+- In an Obsidian vault, a note that embeds missing notes (`![[folder/note#heading]]`) opens and changes state at once. Before, each missing note scanned the vault (about 400 ms on Google Drive).
+
 - In Markdown, a wiki link with an alias (`[[note#heading|alias]]`) no longer shows a `§` over the first letter of the alias.
 
 ## 2026-12-16

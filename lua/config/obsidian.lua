@@ -196,11 +196,30 @@ local patch_embed = function()
     end
   end
 
+  -- An embed of a missing note makes `search.resolve_note` scan the vault with ripgrep: about
+  -- 400 ms for each link on Google Drive, at each refresh. A path link (`folder/note`) resolves
+  -- from the vault root, as in Obsidian, so a missing file is an empty preview at once.
+  -- shortcut: a partial path (`Oblivion/Oblivion - origini`) also counts as missing; resolve it
+  -- by suffix if notes use that form.
+  local search = require('obsidian.search')
+  local resolve_note = search.resolve_note
+  local resolve_path = function(query, opts)
+    if query:find('/', 1, true) then
+      local file = query:find('%.md$') and query or query .. '.md'
+      local root = require('obsidian.api').resolve_workspace_dir()
+      if not vim.uv.fs_stat(vim.fs.joinpath(tostring(root), file)) then return {} end
+    end
+    return resolve_note(query, opts)
+  end
+
   -- The heading of `![[note#heading]]` leaves the virtual lines and covers the link, which stays
   -- a real line for the cursor.
   local refresh = embed.refresh
   embed.refresh = function(buf)
-    refresh(buf)
+    search.resolve_note = resolve_path
+    local ok, err = pcall(refresh, buf)
+    search.resolve_note = resolve_note
+    if not ok then error(err, 0) end
     if not vim.api.nvim_buf_is_valid(buf) then return end
     vim.api.nvim_buf_clear_namespace(buf, title_ns, 0, -1)
     titles[buf] = {}
