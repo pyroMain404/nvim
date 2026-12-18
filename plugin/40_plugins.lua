@@ -192,13 +192,13 @@ end)
 
 -- Obsidian vaults ============================================================
 
-now_if_args(
-  function()
-    require('config.obsidian').setup({
-      src = 'https://github.com/obsidian-nvim/obsidian.nvim',
-    })
-  end
-)
+now_if_args(function()
+  require('config.obsidian').setup({
+    { src = 'https://github.com/obsidian-nvim/obsidian.nvim' },
+    -- Opens '.base' files as tables.
+    { src = 'https://github.com/miller3616/bases.nvim' },
+  })
+end)
 
 -- Formatting =================================================================
 
