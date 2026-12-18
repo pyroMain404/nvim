@@ -310,6 +310,13 @@ local enter_note = function(note)
       { buf = note.bufnr, desc = 'Esplora vault' }
     )
   end
+  -- `<Leader>oc` toggles the checkbox, on each selected line in Visual mode.
+  for mode, rhs in pairs({
+    n = '<Cmd>Obsidian toggle_checkbox<CR>',
+    x = ':Obsidian toggle_checkbox<CR>',
+  }) do
+    vim.keymap.set(mode, '<Leader>oc', rhs, { buf = note.bufnr, desc = 'Toggle checkbox' })
+  end
   -- 'includeexpr' cannot follow headings or `[[#heading]]`.
   -- NOTE: The plugin rewrites the link of a note it creates only when it gets the link range,
   -- which `:Obsidian follow_link` passes. The link text alone keeps the link as written.
@@ -356,6 +363,8 @@ local load_vault = function(spec, root)
       picker = { name = 'mini.pick' },
       -- 'render-markdown.nvim' renders notes; the plugin stopped detecting it on its own.
       ui = { enabled = false },
+      -- `:Obsidian toggle_checkbox` switches only between unchecked and checked.
+      checkbox = { order = { ' ', 'x' } },
       templates = {
         substitutions = {
           -- This aliases 'tmpl_persona', which Obsidian's Templates cannot compute.
