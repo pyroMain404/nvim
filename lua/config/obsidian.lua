@@ -292,16 +292,15 @@ local enter_note = function(note)
     )
   end
   -- 'includeexpr' cannot follow headings or `[[#heading]]`.
-  vim.keymap.set(
-    'n',
-    'gf',
-    function()
-      return require('obsidian.api').cursor_link()
-          and '<Cmd>Obsidian follow_link<CR>'
-        or 'gf'
-    end,
-    { buf = note.bufnr, expr = true, desc = 'Follow Obsidian link or file' }
-  )
+  -- NOTE: The plugin rewrites the link of a note it creates only when it gets the link range,
+  -- which `:Obsidian follow_link` passes. The link text alone keeps the link as written.
+  vim.keymap.set('n', 'gf', function()
+    local link = require('obsidian.api').cursor_link()
+    if not link then return 'gf' end
+    -- An expression mapping cannot open a buffer (`:h textlock`).
+    vim.schedule(function() require('obsidian.actions').follow_link(link) end)
+    return ''
+  end, { buf = note.bufnr, expr = true, desc = 'Follow Obsidian link or file' })
   -- Replace the plugin's `]o` / `[o`, which hide 'mini.bracketed' conflict markers in vault notes.
   for key, direction in pairs({ [']x'] = 'next', ['[x'] = 'prev' }) do
     vim.keymap.set(

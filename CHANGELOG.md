@@ -1,5 +1,7 @@
 ## 2026-12-18
 
+- In an Obsidian vault, `gf` on a link to a missing note creates the note and keeps the link as written.
+
 - In Markdown, a wiki link with an alias (`[[note#heading|alias]]`) no longer shows a `§` over the first letter of the alias.
 
 ## 2026-12-16
