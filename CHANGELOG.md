@@ -4,6 +4,8 @@
 
 - In an Obsidian vault, `<Space>oc` toggles the checkbox of the line, or of each selected line in Visual mode. A plain line becomes `- [ ]`, and the toggle switches only between `[ ]` and `[x]`.
 
+- In Markdown, the checkbox states `[~]`, `[!]` and `[>]` show icons.
+
 - In an Obsidian vault, `gf` on a link to a missing note creates the note and keeps the link as written.
 
 - In an Obsidian vault, a note that embeds missing notes (`![[folder/note#heading]]`) opens and changes state at once. Before, each missing note scanned the vault (about 400 ms on Google Drive).

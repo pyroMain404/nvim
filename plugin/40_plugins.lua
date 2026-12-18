@@ -143,6 +143,14 @@ now_if_args(function()
       custom = { same_note = { pattern = '^#', icon = '' } },
       footnote = { superscript = false, icon = '', prefix = '(†', suffix = ')' },
     },
+    -- Draw the extra states of `:Obsidian toggle_checkbox` with the icons of the disabled plugin UI.
+    checkbox = {
+      custom = {
+        tilde = { raw = '[~]', rendered = '󰰱 ', highlight = 'RenderMarkdownWarn' },
+        important = { raw = '[!]', rendered = ' ', highlight = 'RenderMarkdownError' },
+        forward = { raw = '[>]', rendered = ' ', highlight = 'RenderMarkdownInfo' },
+      },
+    },
     on = {
       -- Apply conceal settings again here because the plugin resets `win_options` on every refresh.
       render = function(args)
