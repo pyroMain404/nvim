@@ -1,5 +1,7 @@
 ## 2026-12-18
 
+- In an Obsidian vault, a '.base' file opens as a table through 'bases.nvim'. `v` selects the view, `c` edits a cell, and `E` edits the source.
+
 - In an Obsidian vault, the menu of `:Obsidian` commands moves from `<Space>ej` to `<Space>ev` ("Esplora vault").
 
 - In an Obsidian vault, `<Space>oc` toggles the checkbox of the line, or of each selected line in Visual mode. A plain line becomes `- [ ]`, and the toggle switches only between `[ ]` and `[x]`.

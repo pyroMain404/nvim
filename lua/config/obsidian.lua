@@ -300,6 +300,18 @@ local patch_embed = function()
   end
 end
 
+-- HACK: bases.nvim fcd28b7 treats only a path that starts with '/' as absolute.
+-- It puts the vault in front of a Windows path ('G:\...'), and the query cannot read the file.
+-- The wrapper removes that prefix. Delete this when the plugin accepts drive letters
+-- (bases.nvim fcd28b7, locked 2026-12-18, not retested).
+local patch_bases_query = function(root)
+  local engine = require('bases.engine')
+  local query = engine.query
+  engine.query = function(base_path, ...)
+    return query((base_path:gsub('^' .. vim.pesc(root) .. '/(%a:[\\/])', '%1')), ...)
+  end
+end
+
 local enter_note = function(note)
   -- `<Leader>ev` opens the `:Obsidian` command picker, with selection commands in Visual mode.
   for mode, rhs in pairs({ n = '<Cmd>Obsidian<CR>', x = ':Obsidian<CR>' }) do
@@ -345,15 +357,15 @@ end
 
 local obsidian_loaded = false
 local obsidian_roots = {}
-local plugin_spec
+local plugin_specs
 
--- Install and set up the plugin on the first vault visit. Later vaults only register a workspace.
+-- Install and set up the plugins on the first vault visit. Later vaults only register a workspace.
 -- obsidian.nvim selects the active workspace in its own `FileType` autocmd.
-local load_vault = function(spec, root)
+local load_vault = function(specs, root)
   if obsidian_roots[root] then return end
 
   if not obsidian_loaded then
-    vim.pack.add({ spec })
+    vim.pack.add(specs)
     if #vim.api.nvim_get_runtime_file('lua/obsidian/init.lua', false) == 0 then
       vim.notify_once(
         'obsidian.nvim is unavailable; run :checkhealth config',
@@ -386,6 +398,10 @@ local load_vault = function(spec, root)
     })
     patch_make_display()
     patch_embed()
+    -- NOTE: 'bases.nvim' indexes one vault, the first one visited.
+    -- Its inline embeds ignore the view of `![[x.base#view]]`; obsidian.nvim draws embeds.
+    require('bases').setup({ vault_path = root, inline = { enabled = false } })
+    patch_bases_query(root)
     obsidian_loaded = true
   else
     table.insert(
@@ -400,9 +416,15 @@ local load_vault = function(spec, root)
   obsidian_roots[root] = true
 end
 
-local setup_obsidian = function(spec, ev)
+local setup_obsidian = function(specs, ev)
   local root = find_vault_root(ev.buf)
-  if root then load_vault(spec, root) end
+  if not root then return end
+  local first = not obsidian_loaded
+  load_vault(specs, root)
+  -- NOTE: The first '.base' file is read before 'bases.nvim' adds its `BufReadCmd`.
+  if first and vim.api.nvim_buf_get_name(ev.buf):match('%.base$') then
+    vim.schedule(function() vim.api.nvim_buf_call(ev.buf, vim.cmd.edit) end)
+  end
 end
 
 -- Return whether the buffer file is inside a vault, whatever its type.
@@ -412,21 +434,20 @@ function M.in_vault(buf) return find_vault_root(buf) ~= nil end
 -- Run `:Obsidian <subcommand>` in the vault `root`. A vault '.nvim.lua' uses it for start items.
 -- No note buffer exists on the start screen to trigger the lazy load.
 function M.command(root, subcommand)
-  load_vault(plugin_spec, root)
+  load_vault(plugin_specs, root)
   if not obsidian_loaded then return end -- load_vault() already reported why
   if Obsidian.workspace.name ~= root then require('obsidian.workspace').set(root) end
   vim.cmd('Obsidian ' .. subcommand)
 end
 
----@param spec table vim.pack spec of obsidian.nvim
-function M.setup(spec)
-  plugin_spec = spec
-  -- NOTE: This pattern does not match '*.base' because obsidian.nvim attaches only to `FileType`
-  -- markdown/quarto.
+---@param specs table[] vim.pack specs of obsidian.nvim and bases.nvim
+function M.setup(specs)
+  plugin_specs = specs
+  -- NOTE: obsidian.nvim attaches only to `FileType` markdown/quarto; '*.base' loads 'bases.nvim'.
   Config.new_autocmd(
     { 'BufReadPre', 'BufNewFile' },
-    { '*.md', '*.markdown', '*.qmd' },
-    function(ev) setup_obsidian(spec, ev) end,
+    { '*.md', '*.markdown', '*.qmd', '*.base' },
+    function(ev) setup_obsidian(specs, ev) end,
     'Setup obsidian.nvim for vault'
   )
 
@@ -434,7 +455,7 @@ function M.setup(spec)
   vim.schedule(function()
     for _, buf in ipairs(vim.api.nvim_list_bufs()) do
       if vim.api.nvim_buf_is_loaded(buf) and vim.bo[buf].filetype == 'markdown' then
-        setup_obsidian(spec, { buf = buf })
+        setup_obsidian(specs, { buf = buf })
       end
     end
   end)
