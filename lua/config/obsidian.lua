@@ -133,6 +133,15 @@ local table_grid = function(rows)
   return out
 end
 
+-- The 0-based index of the view named `view` in the '.base' text `yaml`, else 0.
+local base_view_index = function(yaml, view)
+  local config = require('bases.engine.base_parser').parse_string(yaml)
+  for i, v in ipairs(config and config.views or {}) do
+    if v.name == view then return i - 1 end
+  end
+  return 0
+end
+
 -- HACK: obsidian.nvim b19c440 draws note embeds as raw Markdown `virt_lines` on every note.
 -- 'render-markdown.nvim' never renders virtual lines, so tables and headings stay raw.
 -- Embeds hide in source and show headings in heading colors and tables as grids. An embedded
@@ -201,11 +210,7 @@ local patch_embed = function()
       local file = base and vim.fs.joinpath(root, base)
       if file and vim.uv.fs_stat(file) then
         local yaml = table.concat(vim.fn.readfile(file), '\n')
-        local index = 0
-        local config = require('bases.engine.base_parser').parse_string(yaml)
-        for i, v in ipairs(config and config.views or {}) do
-          if v.name == view then index = i - 1 end
-        end
+        local index = base_view_index(yaml, view)
         local engine = require('bases.engine')
         engine.on_ready(function(ready_err)
           if ready_err then return end
@@ -380,11 +385,48 @@ end
 -- It puts the vault in front of a Windows path ('G:\...'), and the query cannot read the file.
 -- The wrapper removes that prefix. Delete this when the plugin accepts drive letters
 -- (bases.nvim fcd28b7, locked 2026-12-18, not retested).
+-- HACK: obsidian.nvim b19c440 reads `[[x.base#view]]` as a heading link and warns that the
+-- heading does not exist. The wrapper opens the base on that view, with the linking note as
+-- `this`, as Obsidian does for an embedded view.
 local patch_bases_query = function(root)
   local engine = require('bases.engine')
+  local key = function(path) return vim.fs.normalize(vim.fn.fnamemodify(path, ':p')) end
+  -- Per '.base' file, the note that followed a link to it last.
+  local this_notes = {}
   local query = engine.query
-  engine.query = function(base_path, ...)
-    return query((base_path:gsub('^' .. vim.pesc(root) .. '/(%a:[\\/])', '%1')), ...)
+  engine.query = function(base_path, view_index, callback)
+    base_path = base_path:gsub('^' .. vim.pesc(root) .. '/(%a:[\\/])', '%1')
+    local note = this_notes[key(base_path)]
+    if not note then return query(base_path, view_index, callback) end
+    local yaml = table.concat(vim.fn.readfile(base_path), '\n')
+    engine.query_string(yaml, note, view_index, callback)
+  end
+
+  local definition = require('obsidian.lsp.handlers._definition')
+  local follow_link = definition.follow_link
+  definition.follow_link = function(link, callback, opts)
+    local base, view = link:match('^%[%[([^%]#|]+%.base)#?([^%]|]*)')
+    local file = base and vim.fs.joinpath(root, base)
+    if not (file and vim.uv.fs_stat(file)) then
+      return follow_link(link, callback, opts)
+    end
+    local source =
+      vim.fs.normalize(vim.api.nvim_buf_get_name(opts and opts.bufnr or 0))
+    this_notes[key(file)] = vim.fs.relpath(root, source)
+    local buf = vim.fn.bufadd(file)
+    local yaml = table.concat(vim.fn.readfile(file), '\n')
+    vim.b[buf].bases_view_index = base_view_index(yaml, view)
+    -- A loaded base buffer does not read its file again when it opens.
+    if vim.api.nvim_buf_is_loaded(buf) then
+      require('bases').refresh(buf, { silent = true })
+    end
+    local start = { line = 0, character = 0 }
+    callback(nil, {
+      {
+        uri = vim.uri_from_fname(file),
+        range = { start = start, ['end'] = start },
+      },
+    })
   end
 end
 
