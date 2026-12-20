@@ -40,6 +40,24 @@ local vault_overrides = function(root)
   )
 end
 
+-- HACK: obsidian.nvim b19c440 offers no `[[` completion in the frontmatter, where Obsidian
+-- completes links in properties (`direttori: "[[...]]"`). The wrapper checks the same regions
+-- without the frontmatter (`INLINE_EXCLUSIONS`). Delete this when the plugin completes links in
+-- properties (obsidian.nvim b19c440, locked 2026-12-16, not retested).
+local patch_frontmatter_links = function()
+  local util = require('obsidian.completion.util')
+  local Document = require('obsidian.parse.document')
+  local trigger_is_excluded, body =
+    util.trigger_is_excluded, Document.BODY_EXCLUSIONS
+  util.trigger_is_excluded = function(...)
+    Document.BODY_EXCLUSIONS = Document.INLINE_EXCLUSIONS
+    local ok, excluded = pcall(trigger_is_excluded, ...)
+    Document.BODY_EXCLUSIONS = body
+    if not ok then error(excluded, 0) end
+    return excluded
+  end
+end
+
 -- HACK: obsidian.nvim 979ee64 shows only `entry.text` when it exists.
 -- For ambiguous links, `text` contains the first line of each note, so all picker rows show the
 -- frontmatter `---`.
@@ -662,6 +680,7 @@ local load_vault = function(specs, root)
     })
     patch_make_display()
     patch_embed()
+    patch_frontmatter_links()
     -- NOTE: 'bases.nvim' indexes one vault, the first one visited.
     -- Its inline embeds ignore `#view` and `this`; `patch_embed()` draws `.base` embeds instead.
     require('bases').setup({ vault_path = root, inline = { enabled = false } })
