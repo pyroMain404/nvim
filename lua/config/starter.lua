@@ -61,7 +61,7 @@ end
 
 -- This function applies the project's `start` contract from 'lua/config/project.lua' to `base`,
 -- the context menu or `nil`. `root` selects the project; `nil` selects the nearest at startup.
--- With `merge` and a base, it uses the project header if present and merges the items.
+-- With `merge` and a base, it uses the project header and footer if present and merges the items.
 -- Otherwise (`substitute`, or `merge` without a base), it returns only the project menu, with no
 -- builtin items after it.
 -- The project owns the menu.
@@ -73,6 +73,7 @@ local function project_menu(base, root)
   if start.strategy == 'merge' and base then
     return vim.tbl_extend('force', base, {
       header = start.header or base.header,
+      footer = start.footer or base.footer,
       items = merge_items(base.items, start.items),
     })
   end
@@ -84,6 +85,7 @@ local function project_menu(base, root)
         .. '\n'
         .. vim.fn.fnamemodify(root, ':~')
       ),
+    footer = start.footer,
     items = vim.list_extend({}, start.items), -- Copy the cached contract value.
   }
 end

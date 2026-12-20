@@ -751,11 +751,10 @@ function M.recent_vaults(n, skip)
             if require('config.project').source(root) then return end
             vim.cmd.cd(vim.fn.fnameescape(root))
             -- `MiniStarter.config` was built once at startup, so `open()` would repeat the old menu.
-            MiniStarter.config = vim.tbl_extend(
-              'force',
-              MiniStarter.config,
-              require('config.starter').config(root)
-            )
+            local config = require('config.starter').config(root)
+            MiniStarter.config = vim.tbl_extend('force', MiniStarter.config, config)
+            -- `tbl_extend` skips nil: without this, a footer of the previous vault stays.
+            MiniStarter.config.footer = config.footer
             MiniStarter.open()
           end,
         })

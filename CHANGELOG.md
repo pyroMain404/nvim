@@ -2,6 +2,8 @@
 
 - In Markdown, a bare URL such as `https://example.com/a-b` is not spell checked.
 
+- A project `start` contract in '.nvim.lua' accepts a `footer` string. It replaces the 'mini.starter' usage hints at the bottom of the start screen.
+
 ## 2026-12-19
 
 - In an Obsidian vault, a link in a '.base' table has its color on the full name. Before, the color stopped early after the first column or an accented letter, and `<Tab>`, `c` and the sort key missed their cells.

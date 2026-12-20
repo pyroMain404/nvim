@@ -11,6 +11,7 @@
 --     set('start', {
 --       strategy = 'merge', -- or 'substitute' (default)
 --       header = 'optional string; \n allowed',
+--       footer = 'optional string; \n allowed', -- replaces the 'mini.starter' usage hints
 --       items = {
 --         { section = 'Build', name = 'Run', action = 'Run' }, -- an Ex command or a Lua function
 --         { name = 'Readme', action = function() vim.cmd.edit('README.md') end }, -- section defaults to 'Project'
@@ -72,6 +73,11 @@ local function parse_start(spec)
     table.insert(problems, '"start.header" must be a string')
     header = nil
   end
+  local footer = spec.footer
+  if footer ~= nil and type(footer) ~= 'string' then
+    table.insert(problems, '"start.footer" must be a string')
+    footer = nil
+  end
   local items = {}
   for i, item in ipairs(spec.items) do
     -- An empty string would render as an inactive placeholder in 'mini.starter'.
@@ -96,7 +102,8 @@ local function parse_start(spec)
       )
     end
   end
-  return { strategy = strategy, header = header, items = items }, problems
+  return { strategy = strategy, header = header, footer = footer, items = items },
+    problems
 end
 
 -- Accept a non-empty list of strings or a function for `:Run` ('lua/config/run.lua').
