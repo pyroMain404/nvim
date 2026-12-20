@@ -536,6 +536,46 @@ local patch_bases_links = function()
   end
 end
 
+-- HACK: bases.nvim fcd28b7 stores the cell positions of a '.base' buffer as display columns
+-- counted from 0, but highlights and cursor moves read byte columns counted from 1. The link
+-- color and the `<Tab>`, `c` and sort targets then start one column early, and each '│' and
+-- accented letter moves them more to the left. The wrapper changes the positions to byte
+-- columns and draws the highlights again. Delete this when the plugin counts bytes
+-- (bases.nvim fcd28b7, locked 2026-12-18, not retested).
+local patch_bases_columns = function()
+  local render = require('bases.render')
+  local draw = render.render
+  render.render = function(buf, data, use_markdown)
+    draw(buf, data, use_markdown)
+    local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+    -- An empty first line is the error message of the plugin: no table, no new positions.
+    if lines[1] == '' then return end
+    -- The 1-indexed byte where the 0-indexed display column `col` of `line` starts.
+    local to_byte = function(line, col)
+      local width, i = 1, 1
+      while width <= col and i <= #line do
+        local size = vim.str_utf_end(line, i) + 1
+        width = width + vim.fn.strdisplaywidth(line:sub(i, i + size - 1))
+        i = i + size
+      end
+      return i
+    end
+    for _, key in ipairs({ 'bases_links', 'bases_cells', 'bases_headers' }) do
+      local items = vim.b[buf][key] or {}
+      for _, item in ipairs(items) do
+        local line = lines[item.row]
+        item.col_start, item.col_end =
+          to_byte(line, item.col_start), to_byte(line, item.col_end)
+      end
+      vim.b[buf][key] = items
+    end
+    if use_markdown then return end
+    render.highlight_links(buf, vim.b[buf].bases_links)
+    local sort = vim.b[buf].bases_sort or data.defaultSort
+    render.highlight_sorted_header(buf, vim.b[buf].bases_headers, sort)
+  end
+end
+
 local enter_note = function(note)
   -- `<Leader>ev` opens the `:Obsidian` command picker, with selection commands in Visual mode.
   for mode, rhs in pairs({ n = '<Cmd>Obsidian<CR>', x = ':Obsidian<CR>' }) do
@@ -629,6 +669,7 @@ local load_vault = function(specs, root)
     vim.api.nvim_set_hl(0, 'BasesLink', { link = 'RenderMarkdownWikiLink' })
     patch_bases_query(root)
     patch_bases_links()
+    patch_bases_columns()
     obsidian_loaded = true
   else
     table.insert(

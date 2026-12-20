@@ -1,3 +1,7 @@
+## 2026-12-19
+
+- In an Obsidian vault, a link in a '.base' table has its color on the full name. Before, the color stopped early after the first column or an accented letter, and `<Tab>`, `c` and the sort key missed their cells.
+
 ## 2026-12-18
 
 - In an Obsidian vault, a '.base' file opens as a table through 'bases.nvim'. `v` selects the view, `c` edits a cell, and `E` edits the source.
