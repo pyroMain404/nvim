@@ -194,6 +194,12 @@ function M.attach(buf)
             hl_mode = 'combine',
           },
         },
+        -- A bare URL is plain text to tree-sitter, so no `@nospell` capture can cover it.
+        bare_url = {
+          pattern = '%f[%w]%a[%w+.-]*://[^%s<>]+',
+          group = '',
+          extmark_opts = { spell = false, priority = 200 },
+        },
       },
     }
 
