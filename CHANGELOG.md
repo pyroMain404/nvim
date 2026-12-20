@@ -1,5 +1,7 @@
 ## 2026-12-20
 
+- In an Obsidian vault note, `[[` opens the note completion popup again, and `#` opens the tag popup. Plain words still get no popup. `\a` now turns all completion off in that buffer.
+
 - In Markdown, a bare URL such as `https://example.com/a-b` is not spell checked.
 
 - A project `start` contract in '.nvim.lua' accepts a `footer` string. It replaces the 'mini.starter' usage hints at the bottom of the start screen.

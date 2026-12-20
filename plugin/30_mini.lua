@@ -98,17 +98,18 @@ now_if_args(function()
 
   vim.lsp.config('*', { capabilities = MiniCompletion.get_lsp_capabilities() })
 
-  -- Completion is off by default in a vault; `\a` toggles it ('plugin/20_keymaps.lua').
-  local vault_off = function(ev)
+  -- A vault note gets only LSP items ('obsidian-ls' answers after `[[`, `#`, `^`), no keyword
+  -- fallback while writing prose. `\a` toggles it ('plugin/20_keymaps.lua').
+  local vault_lsp_only = function(ev)
     if require('config.obsidian').in_vault(ev.buf) then
-      vim.b[ev.buf].minicompletion_disable = true
+      vim.b[ev.buf].minicompletion_config = { fallback_action = function() end }
     end
   end
   Config.new_autocmd(
     { 'BufReadPost', 'BufNewFile' },
     { '*.md', '*.markdown', '*.qmd' },
-    vault_off,
-    'Disable completion in a vault note'
+    vault_lsp_only,
+    'Disable completion fallback in a vault note'
   )
 end)
 
