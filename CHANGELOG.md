@@ -1,5 +1,7 @@
 ## 2026-12-20
 
+- `FIXME`/`HACK`/`TODO`/`NOTE` count as markers only as the first word of a line, after comment leaders, bullets and spaces. `<Leader>ft`, `<Leader>fT` and the highlighting no longer list or color the same word inside a sentence.
+
 - In an Obsidian vault note, `[[` opens the note completion popup again, and `#` opens the tag popup. Plain words still get no popup. `\a` now turns all completion off in that buffer.
 
 - In an Obsidian vault note, `[[` also completes links in frontmatter properties (`direttori: "[[...]]"`).
