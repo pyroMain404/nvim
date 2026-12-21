@@ -1,3 +1,7 @@
+## 2026-12-21
+
+- Marker highlighting is now on by default in Obsidian vault notes too. `\m` still turns it off in one buffer.
+
 ## 2026-12-20
 
 - `FIXME`/`HACK`/`TODO`/`NOTE` count as markers only as the first word of a line, after comment leaders, bullets and spaces. `<Leader>ft`, `<Leader>fT` and the highlighting no longer list or color the same word inside a sentence.

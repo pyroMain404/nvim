@@ -35,15 +35,9 @@ local marker_col = function(line)
   end
 end
 
--- Highlighting is on by default and off in an Obsidian vault.
--- `b:markers_hl` holds the state of one buffer: the default is stored on the first check, because
--- the check searches the file system.
-local enabled = function(buf)
-  if vim.b[buf].markers_hl == nil then
-    vim.b[buf].markers_hl = not require('config.obsidian').in_vault(buf)
-  end
-  return vim.b[buf].markers_hl
-end
+-- Highlighting is on by default in every buffer, Obsidian vaults included.
+-- `b:markers_hl` is set only by `toggle()`, so `nil` means on.
+local enabled = function(buf) return vim.b[buf].markers_hl ~= false end
 
 -- A `group` function that returns `nil` skips the match (`:h MiniHipatterns-examples`).
 -- Only the markers follow the toggle: the other highlighters of the buffer stay active.
