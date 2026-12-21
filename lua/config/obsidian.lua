@@ -632,6 +632,31 @@ function M.setup(specs)
     'Setup obsidian.nvim for vault'
   )
 
+  -- 'bases.nvim' renders a vault '.base' file as a table with filetype 'obsidian_base'. Its links
+  -- get the wikilink keys of the notes. `]x` / `[x` wrap around, like the plugin's `<Tab>`.
+  Config.new_autocmd('FileType', 'obsidian_base', function(ev)
+    local nav = require('bases.navigation')
+    local map = function(key, rhs, desc)
+      vim.keymap.set('n', key, rhs, { buf = ev.buf, desc = desc })
+    end
+    map(']x', function() nav.next_link(ev.buf) end, 'Wikilink forward')
+    map('[x', function() nav.prev_link(ev.buf) end, 'Wikilink backward')
+    local before = function(a, b)
+      return a.row < b.row or (a.row == b.row and a.col_start < b.col_start)
+    end
+    for key, first in pairs({ ['[X'] = true, [']X'] = false }) do
+      map(key, function()
+        local pick
+        for _, link in ipairs(vim.b[ev.buf].bases_links or {}) do
+          if not pick or before(link, pick) == first then pick = link end
+        end
+        if not pick then return end
+        vim.cmd("normal! m'")
+        vim.api.nvim_win_set_cursor(0, { pick.row, pick.col_start - 1 })
+      end, 'Wikilink ' .. (first and 'first' or 'last'))
+    end
+  end, 'Wikilink keys in rendered bases')
+
   -- Startup buffers from `-c`/session/`--cmd` have already triggered `BufReadPre`.
   vim.schedule(function()
     for _, buf in ipairs(vim.api.nvim_list_bufs()) do

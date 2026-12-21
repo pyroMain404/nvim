@@ -1,5 +1,7 @@
 ## 2026-12-21
 
+- In a '.base' file of an Obsidian vault, `]x` and `[x` move to the next and previous link of the table, and `[X` and `]X` to the first and last link. `]x` and `[x` wrap around at the table ends, like `<Tab>` and `<S-Tab>`.
+
 - Format on save is off by default. In an Obsidian vault, a Markdown note formats with Prettier on save: blank lines around headings, aligned tables. Turn it on or off for one buffer with `vim.b.format_on_save`, for a project with `set('format_on_save', { 'markdown' })` in '.nvim.lua', or for a language with `format_on_save = true` in 'lua/config/toolchain.lua'.
 
 - `:checkhealth config` advises `mise use -g npm:prettier@3.9.10`, the version that the kit pins, instead of `latest`.
