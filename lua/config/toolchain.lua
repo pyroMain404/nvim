@@ -177,7 +177,7 @@ M.languages = {
       {
         exe = 'prettier',
         why = '`<Leader>lf` falls back to a language server that formats differently',
-        advice = mise('npm:prettier@latest'),
+        advice = mise('npm:prettier@3.9.10'),
       },
     },
     -- NOTE: `ngserver` loads the project's `@angular/language-service`, so their major versions
