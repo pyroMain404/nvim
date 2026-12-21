@@ -212,6 +212,8 @@ local patch_embed = function()
   -- obsidian.nvim draws only Markdown embeds, and the inline embeds of 'bases.nvim' ignore the
   -- view and the embedding note. This draws `![[x.base#view]]` for the note, as Obsidian does.
   -- The first table line covers the link line, as an embedded heading does.
+  -- Each drawn base is an embed record of 'bases.inline': `]x`/`[x` select its links and `<CR>`
+  -- follows the selected link or opens the view in a float.
   local base_ns = vim.api.nvim_create_namespace('bases_inline') -- the one of 'bases.inline.render'
   local base_line = '^%s*!%[%[([^%]#|]+%.base)#?([^%]|]*)%]%]%s*$'
   -- Per buffer, the number of the latest draw: the result of an older query is dropped.
@@ -220,6 +222,10 @@ local patch_embed = function()
     vim.api.nvim_buf_clear_namespace(buf, base_ns, 0, -1)
     local draw = (base_draws[buf] or 0) + 1
     base_draws[buf] = draw
+    -- The plugin keeps this list and reads it live; each query result adds its record.
+    -- A refresh from the plugin (a saved '.base') redraws the titles too.
+    local embeds = {}
+    require('bases.inline').set_embeds(buf, embeds, function(b) embed.refresh(b) end)
     local root = tostring(Obsidian.dir)
     local note =
       vim.fs.relpath(root, vim.fs.normalize(vim.api.nvim_buf_get_name(buf)))
@@ -238,27 +244,34 @@ local patch_embed = function()
               and row <= vim.api.nvim_buf_line_count(buf)
             if not valid then return end
             local render = require('bases.inline.render')
-            local embed = { line_end = row }
-            local id = err and render.apply_error(buf, embed, err)
-            if not id then
-              id = render.apply_virtual_lines(buf, embed, render.render_embed(data))
+            local record = {
+              type = 'file',
+              line_start = row,
+              line_end = row,
+              virt_lines_from = 2,
+              base_path = file,
+              view_index = index,
+              this_file = note,
+              links = {},
+              cells = {},
+            }
+            -- An error shows as the title only, in the words of `render.apply_error()`.
+            local title = { { '  Error: ' .. tostring(err), 'ErrorMsg' } }
+            if not err then
+              local result = render.render_embed(data)
+              record.data, record.links, record.cells =
+                result, result.links, result.cells
+              record.extmark_id = render.apply_virtual_lines(buf, record, result)
+              title = render.build_virtual_lines(result)[1]
             end
-            local virt = vim.api.nvim_buf_get_extmark_by_id(
-              buf,
-              base_ns,
-              id,
-              { details = true }
-            )[3].virt_lines
-            vim.api.nvim_buf_set_extmark(buf, base_ns, row - 1, 0, {
-              id = id,
-              virt_lines = virt[2] and vim.list_slice(virt, 2) or nil,
-            })
+            table.insert(embeds, record)
+            table.sort(embeds, function(a, b) return a.line_start < b.line_start end)
             local link = vim.api.nvim_buf_get_lines(buf, row - 1, row, false)[1]
-            local title = vim.api.nvim_buf_set_extmark(buf, title_ns, row - 1, 0, {
+            local id = vim.api.nvim_buf_set_extmark(buf, title_ns, row - 1, 0, {
               end_col = #link,
               invalidate = true,
             })
-            titles[buf][title] = virt[1]
+            titles[buf][id] = title
             draw_titles(buf)
           end)
         end)
@@ -283,6 +296,7 @@ local patch_embed = function()
       vim.api.nvim_buf_clear_namespace(buf, base_ns, 0, -1)
     end
     base_draws[buf] = nil
+    require('bases.inline').set_embeds(buf, nil)
   end
 
   -- An embed of a missing note makes `search.resolve_note` scan the vault with ripgrep: about
@@ -455,13 +469,23 @@ local enter_note = function(note)
     return ''
   end, { buf = note.bufnr, expr = true, desc = 'Follow Obsidian link or file' })
   -- Replace the plugin's `]o` / `[o`, which hide 'mini.bracketed' conflict markers in vault notes.
+  -- On a '.base' embed line they first step through the table links; past either end the
+  -- selection clears and the jump to the next note link follows.
   for key, direction in pairs({ [']x'] = 'next', ['[x'] = 'prev' }) do
-    vim.keymap.set(
-      'n',
-      key,
-      function() require('obsidian.actions').nav_link(direction, true) end,
-      { buf = note.bufnr, desc = 'Obsidian ' .. direction .. ' link' }
-    )
+    vim.keymap.set('n', key, function()
+      local nav = require('bases.inline.navigation')
+      local embed = nav.get_embed_context(note.bufnr)
+      local count = embed and embed.links and #embed.links or 0
+      if count > 0 then
+        local step = direction == 'next' and 1 or -1
+        local i = (embed.selected_link or (step == 1 and 0 or count + 1)) + step
+        if i >= 1 and i <= count then
+          return nav.select_link(note.bufnr, embed, i)
+        end
+        nav.select_link(note.bufnr, embed, nil)
+      end
+      require('obsidian.actions').nav_link(direction, true)
+    end, { buf = note.bufnr, desc = 'Obsidian ' .. direction .. ' link' })
   end
 end
 
@@ -510,8 +534,22 @@ local load_vault = function(specs, root)
     patch_embed()
     patch_frontmatter_links()
     -- NOTE: 'bases.nvim' indexes one vault, the first one visited.
-    -- Its inline embeds ignore `#view` and `this`; `patch_embed()` draws `.base` embeds instead.
-    require('bases').setup({ vault_path = root, inline = { enabled = false } })
+    -- Its inline embeds ignore `#view` and `this`, so `patch_embed()` draws `.base` embeds and
+    -- registers them with 'bases.inline'. Only its `<CR>` map stays on: it follows the link that
+    -- `]x`/`[x` select, or opens the embedded view in a float. `<Tab>` stays unmapped in notes.
+    require('bases').setup({
+      vault_path = root,
+      inline = {
+        enabled = false,
+        keymaps = {
+          next_link = false,
+          prev_link = false,
+          edit_cell = false,
+          edit_source = false,
+          refresh = false,
+        },
+      },
+    })
     -- A link in a table has the color of a wikilink in the note, without the underline.
     vim.api.nvim_set_hl(0, 'BasesLink', { link = 'RenderMarkdownWikiLink' })
     patch_follow_base_link(root)
