@@ -1,5 +1,7 @@
 ## 2026-12-21
 
+- In an Obsidian vault note, `[X` and `]X` jump to the first and last wikilink of the note. Like `[x` and `]x`, they replace the 'mini.bracketed' conflict keys there. The key labels are now "Wikilink first", "Wikilink backward", "Wikilink forward" and "Wikilink last".
+
 - In an Obsidian vault note, `]x` and `[x` on a `![[x.base#view]]` line first select the links of the embedded table, one at a time, with a highlight. `<CR>` opens the selected link. With no link selected, `<CR>` opens the embedded view in a float over the note; `q` closes it.
 
 - Marker highlighting is now on by default in Obsidian vault notes too. `\m` still turns it off in one buffer.

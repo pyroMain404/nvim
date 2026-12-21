@@ -469,7 +469,8 @@ local enter_note = function(note)
     return ''
   end, { buf = note.bufnr, expr = true, desc = 'Follow Obsidian link or file' })
   -- Replace the plugin's `]o` / `[o`, which hide 'mini.bracketed' conflict markers in vault notes.
-  -- On a '.base' embed line they first step through the table links; past either end the
+  -- Like `]x` / `[x`, `]X` / `[X` replace the conflict keys of 'mini.bracketed' in vault notes.
+  -- On a '.base' embed line `]x` / `[x` first step through the table links; past either end the
   -- selection clears and the jump to the next note link follows.
   for key, direction in pairs({ [']x'] = 'next', ['[x'] = 'prev' }) do
     vim.keymap.set('n', key, function()
@@ -485,7 +486,36 @@ local enter_note = function(note)
         nav.select_link(note.bufnr, embed, nil)
       end
       require('obsidian.actions').nav_link(direction, true)
-    end, { buf = note.bufnr, desc = 'Obsidian ' .. direction .. ' link' })
+    end, {
+      buf = note.bufnr,
+      desc = 'Wikilink ' .. (direction == 'next' and 'forward' or 'backward'),
+    })
+  end
+  -- `[X` / `]X` jump to the first / last link: a `next` jump from the note start, or a `prev`
+  -- jump from the note end. Without links the view stays.
+  for key, direction in pairs({ ['[X'] = 'next', [']X'] = 'prev' }) do
+    vim.keymap.set('n', key, function()
+      local view = vim.fn.winsaveview()
+      vim.cmd("normal! m'")
+      local last = vim.api.nvim_buf_line_count(0)
+      vim.api.nvim_win_set_cursor(
+        0,
+        direction == 'next' and { 1, 0 } or { last, #vim.fn.getline(last) }
+      )
+      -- Normal mode clamps the column, so compare with the position it gives.
+      local start = vim.api.nvim_win_get_cursor(0)
+      -- A `next` jump skips a link that starts at the cursor.
+      if direction == 'next' and require('obsidian.api').cursor_link() then
+        return
+      end
+      require('obsidian.actions').nav_link(direction, true)
+      if vim.deep_equal(vim.api.nvim_win_get_cursor(0), start) then
+        vim.fn.winrestview(view)
+      end
+    end, {
+      buf = note.bufnr,
+      desc = 'Wikilink ' .. (direction == 'next' and 'first' or 'last'),
+    })
   end
 end
 
