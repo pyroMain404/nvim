@@ -241,16 +241,7 @@ local patch_embed = function()
             local embed = { line_end = row }
             local id = err and render.apply_error(buf, embed, err)
             if not id then
-              -- HACK: bases.nvim fcd28b7 counts cell columns from 0, and its inline renderer
-              -- reads them from 1, so a link starts one cell early. Delete this when the plugin
-              -- fixes `inline/render.lua` (bases.nvim fcd28b7, locked 2026-12-18, not retested).
-              local result = render.render_embed(data)
-              for _, list in ipairs({ result.links, result.cells }) do
-                for _, cell in ipairs(list) do
-                  cell.col_start, cell.col_end = cell.col_start + 1, cell.col_end + 1
-                end
-              end
-              id = render.apply_virtual_lines(buf, embed, result)
+              id = render.apply_virtual_lines(buf, embed, render.render_embed(data))
             end
             local virt = vim.api.nvim_buf_get_extmark_by_id(
               buf,
@@ -399,27 +390,10 @@ local patch_embed = function()
   end
 end
 
--- HACK: bases.nvim fcd28b7 treats only a path that starts with '/' as absolute.
--- It puts the vault in front of a Windows path ('G:\...'), and the query cannot read the file.
--- The wrapper removes that prefix. Delete this when the plugin accepts drive letters
--- (bases.nvim fcd28b7, locked 2026-12-18, not retested).
 -- HACK: obsidian.nvim b19c440 reads `[[x.base#view]]` as a heading link and warns that the
 -- heading does not exist. The wrapper opens the base on that view, with the linking note as
 -- `this`, as Obsidian does for an embedded view.
-local patch_bases_query = function(root)
-  local engine = require('bases.engine')
-  local key = function(path) return vim.fs.normalize(vim.fn.fnamemodify(path, ':p')) end
-  -- Per '.base' file, the note that followed a link to it last.
-  local this_notes = {}
-  local query = engine.query
-  engine.query = function(base_path, view_index, callback)
-    base_path = base_path:gsub('^' .. vim.pesc(root) .. '/(%a:[\\/])', '%1')
-    local note = this_notes[key(base_path)]
-    if not note then return query(base_path, view_index, callback) end
-    local yaml = table.concat(vim.fn.readfile(base_path), '\n')
-    engine.query_string(yaml, note, view_index, callback)
-  end
-
+local patch_follow_base_link = function(root)
   local definition = require('obsidian.lsp.handlers._definition')
   local follow_link = definition.follow_link
   definition.follow_link = function(link, callback, opts)
@@ -430,8 +404,8 @@ local patch_bases_query = function(root)
     end
     local source =
       vim.fs.normalize(vim.api.nvim_buf_get_name(opts and opts.bufnr or 0))
-    this_notes[key(file)] = vim.fs.relpath(root, source)
     local buf = vim.fn.bufadd(file)
+    vim.b[buf].bases_this_file = vim.fs.relpath(root, source)
     local yaml = table.concat(vim.fn.readfile(file), '\n')
     vim.b[buf].bases_view_index = base_view_index(yaml, view)
     -- A loaded base buffer does not read its file again when it opens.
@@ -445,152 +419,6 @@ local patch_bases_query = function(root)
         range = { start = start, ['end'] = start },
       },
     })
-  end
-end
-
--- HACK: bases.nvim fcd28b7 has no `this.file`, no fields on a file value and no `link.asFile()`.
--- Its `linksTo()` and `hasLink()` compare link text with paths and skip frontmatter links.
--- These wrappers resolve a link as Obsidian does: the exact path, else the note with that name.
--- Delete this when the plugin supports embedded views (bases.nvim fcd28b7, upstream issue #1,
--- locked 2026-12-18, not retested).
-local patch_bases_links = function()
-  local types = require('bases.engine.expr.types')
-  local methods = require('bases.engine.expr.methods')
-  local query_engine = require('bases.engine.query_engine')
-  local Evaluator =
-    getmetatable(require('bases.engine.expr.evaluator').new({})).__index
-
-  -- The index of the running query, and its notes by lowercase name, built on first use.
-  local index, by_name
-  local execute = query_engine.execute
-  query_engine.execute = function(config, note_index, ...)
-    index, by_name = note_index, nil
-    return execute(config, note_index, ...)
-  end
-
-  -- shortcut: two notes with the same name resolve to the first path, where Obsidian picks the
-  -- nearest one; resolve relative to the linking note if the vault repeats note names.
-  local resolve = function(target)
-    target = target:gsub('[#|].*$', ''):gsub('%.md$', '')
-    local note = index:get(target .. '.md')
-    if note then return note end
-    if not by_name then
-      by_name = {}
-      for path, n in pairs(index:all()) do
-        local key = n.basename:lower()
-        if not by_name[key] or path < by_name[key].path then by_name[key] = n end
-      end
-    end
-    return by_name[(target:match('[^/]+$') or ''):lower()]
-  end
-
-  -- The note path that a file, a link or a link text points to.
-  local target_path = function(value)
-    if value.type == 'file' then return value.value.path end
-    local text = value.type == 'link' and value.path
-      or value.type == 'string' and value.value
-    local note = text and resolve(text)
-    return note and note.path
-  end
-
-  -- True if a frontmatter value holds a `[[link]]` to `path`.
-  local function links_to(value, path)
-    if type(value) == 'table' then
-      for _, v in pairs(value) do
-        if links_to(v, path) then return true end
-      end
-    elseif type(value) == 'string' then
-      for link in value:gmatch('%[%[([^%]]+)%]%]') do
-        local note = resolve(link)
-        if note and note.path == path then return true end
-      end
-    end
-    return false
-  end
-
-  -- Obsidian counts the links of the body and of the frontmatter.
-  local has_link = function(note, value)
-    local path = value and target_path(value)
-    if not path then return false end
-    for _, link in ipairs(note.links or {}) do
-      local linked = resolve(link)
-      if linked and linked.path == path then return true end
-    end
-    return links_to(note.frontmatter, path)
-  end
-
-  local dispatch = methods.dispatch
-  methods.dispatch = function(receiver, name, args, ...)
-    if receiver.type == 'file' and name == 'hasLink' then
-      return types.boolean(has_link(receiver.value, args[1]))
-    elseif receiver.type == 'link' and (name == 'asFile' or name == 'linksTo') then
-      local note = resolve(receiver.path)
-      if name == 'asFile' then return note and types.file(note) or types.null() end
-      return types.boolean(note ~= nil and has_link(note, args[1]))
-    end
-    return dispatch(receiver, name, args, ...)
-  end
-
-  -- A file value has the fields of `file.*`, for example `brano.asFile().folder`.
-  local file_field = function(note, field)
-    local value = Evaluator.resolve_file_property({ note_data = note }, field)
-    if value.type ~= 'null' then return value end
-  end
-  local get_field = methods.get_field
-  methods.get_field = function(receiver, field)
-    if receiver.type == 'file' then return file_field(receiver.value, field) end
-    return get_field(receiver, field)
-  end
-
-  local resolve_this = Evaluator.resolve_this_property
-  Evaluator.resolve_this_property = function(self, property)
-    local field = property:match('^file%.(.+)$')
-    if property == 'file' then
-      return self.this_file and types.file(self.this_file) or types.null()
-    elseif field then
-      return self.this_file and file_field(self.this_file, field) or types.null()
-    end
-    return resolve_this(self, property)
-  end
-end
-
--- HACK: bases.nvim fcd28b7 stores the cell positions of a '.base' buffer as display columns
--- counted from 0, but highlights and cursor moves read byte columns counted from 1. The link
--- color and the `<Tab>`, `c` and sort targets then start one column early, and each '│' and
--- accented letter moves them more to the left. The wrapper changes the positions to byte
--- columns and draws the highlights again. Delete this when the plugin counts bytes
--- (bases.nvim fcd28b7, locked 2026-12-18, not retested).
-local patch_bases_columns = function()
-  local render = require('bases.render')
-  local draw = render.render
-  render.render = function(buf, data, use_markdown)
-    draw(buf, data, use_markdown)
-    local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
-    -- An empty first line is the error message of the plugin: no table, no new positions.
-    if lines[1] == '' then return end
-    -- The 1-indexed byte where the 0-indexed display column `col` of `line` starts.
-    local to_byte = function(line, col)
-      local width, i = 1, 1
-      while width <= col and i <= #line do
-        local size = vim.str_utf_end(line, i) + 1
-        width = width + vim.fn.strdisplaywidth(line:sub(i, i + size - 1))
-        i = i + size
-      end
-      return i
-    end
-    for _, key in ipairs({ 'bases_links', 'bases_cells', 'bases_headers' }) do
-      local items = vim.b[buf][key] or {}
-      for _, item in ipairs(items) do
-        local line = lines[item.row]
-        item.col_start, item.col_end =
-          to_byte(line, item.col_start), to_byte(line, item.col_end)
-      end
-      vim.b[buf][key] = items
-    end
-    if use_markdown then return end
-    render.highlight_links(buf, vim.b[buf].bases_links)
-    local sort = vim.b[buf].bases_sort or data.defaultSort
-    render.highlight_sorted_header(buf, vim.b[buf].bases_headers, sort)
   end
 end
 
@@ -686,9 +514,7 @@ local load_vault = function(specs, root)
     require('bases').setup({ vault_path = root, inline = { enabled = false } })
     -- A link in a table has the color of a wikilink in the note, without the underline.
     vim.api.nvim_set_hl(0, 'BasesLink', { link = 'RenderMarkdownWikiLink' })
-    patch_bases_query(root)
-    patch_bases_links()
-    patch_bases_columns()
+    patch_follow_base_link(root)
     obsidian_loaded = true
   else
     table.insert(
