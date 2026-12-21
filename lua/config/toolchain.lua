@@ -73,6 +73,8 @@ M.external = {
 -- The check uses `--version`, or only the path with `check = 'path'`.
 -- The check runs only if `needs` is installed.
 -- A tool without `--version` supplies its command in `version` (`go version`).
+-- `format_on_save = true` formats on save each filetype of `formatters`, unless a buffer or a project
+-- decides otherwise (`on_save()` in 'lua/config/format.lua').
 M.languages = {
   {
     name = 'Lua',
@@ -94,6 +96,16 @@ M.languages = {
     name = 'Markdown',
     -- Only the frontmatter injection uses `yaml`.
     parsers = { 'markdown', 'yaml' },
+    -- Notes of an Obsidian vault format on save (`on_save()` in 'lua/config/format.lua'); other files do not.
+    formatters = { markdown = { 'prettier' } },
+    tools = {
+      {
+        exe = 'prettier',
+        why = '`<Leader>lF` and format on save do nothing in Markdown',
+        -- NOTE: The kit pins this version: 3.9.0-3.9.4 deleted wiki-link text after a colon.
+        advice = mise('npm:prettier@3.9.10'),
+      },
+    },
   },
   {
     name = 'Rust',
@@ -378,6 +390,19 @@ function M.formatters_by_ft()
   for _, language in ipairs(M.languages) do
     for ft, names in pairs(language.formatters or {}) do
       out[ft] = vim.deepcopy(names)
+    end
+  end
+  return out
+end
+
+-- Return the set of filetypes that format on save by default.
+function M.format_on_save()
+  local out = {}
+  for _, language in ipairs(M.languages) do
+    if language.format_on_save then
+      for ft in pairs(language.formatters or {}) do
+        out[ft] = true
+      end
     end
   end
   return out

@@ -3,7 +3,7 @@
 -- └────────────┘
 -- This module formats the lines that differ from the 'mini.diff' reference.
 -- These are the same hunks that the gutter marks.
--- 'lua/config/toolchain.lua' selects the formatter.
+-- 'lua/config/toolchain.lua' selects the formatter. `on_save()` selects the buffers to format on save.
 
 local M = {}
 
@@ -120,6 +120,37 @@ M.selection = function()
     from, to = to, from
   end
   format_range(from, to)
+end
+
+--- Return the 'conform.nvim' options to format `buf` on save, or `nil` to skip it.
+-- The first setting that is not `nil` decides, in this order:
+-- 1. `vim.b[buf].format_on_save`, for one buffer (an ftplugin, an autocmd, or `:let b:format_on_save = v:false`).
+-- 2. The `format_on_save` contract of the project that contains the file ('lua/config/project.lua').
+-- 3. A Markdown note inside an Obsidian vault (a parent directory has '.obsidian/'): `true`.
+-- 4. `format_on_save = true` of the language in 'lua/config/toolchain.lua', for each filetype of its `formatters`.
+-- Otherwise the buffer does not format on save.
+M.on_save = function(buf)
+  local enabled = vim.b[buf].format_on_save
+  local ft = vim.bo[buf].filetype
+  if enabled == nil then
+    local spec = require('config.project').contract_at(
+      'format_on_save',
+      vim.api.nvim_buf_get_name(buf)
+    )
+    if type(spec) == 'function' then
+      enabled = spec(buf)
+    elseif spec and vim.list_contains(spec, ft) then
+      enabled = true
+    end
+  end
+  -- NOTE: Only notes: obsidian.nvim attaches only to Markdown, and '.base' files have no formatter.
+  if enabled == nil and ft == 'markdown' and vim.fs.root(buf, '.obsidian') then
+    enabled = true
+  end
+  if enabled == nil then
+    enabled = require('config.toolchain').format_on_save()[ft]
+  end
+  if enabled then return {} end
 end
 
 return M

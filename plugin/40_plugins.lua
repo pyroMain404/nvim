@@ -213,6 +213,9 @@ later(function()
     },
     -- 'lua/config/toolchain.lua' declares formatters for each language.
     formatters_by_ft = require('config.toolchain').formatters_by_ft(),
+    -- `on_save()` selects the buffers from buffer, project and language settings.
+    -- https://github.com/stevearc/conform.nvim/blob/master/doc/recipes.md#autoformat-with-extra-features
+    format_on_save = function(buf) return require('config.format').on_save(buf) end,
   })
 end)
 

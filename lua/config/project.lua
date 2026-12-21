@@ -42,11 +42,18 @@
 --       },
 --     })
 --
+--   `format_on_save` selects the buffers that 'conform.nvim' formats on save, in the directory of
+--   this '.nvim.lua'. See `on_save()` in 'lua/config/format.lua'.
+--   Use a list of filetypes, or `function(buf)` that returns `true`, `false`, or `nil` (no decision).
+--
+--     set('format_on_save', { 'markdown' })
+--     set('format_on_save', function(buf) return vim.api.nvim_buf_get_name(buf):match('%.md$') ~= nil end)
+--
 -- NOTE: 'exrc' sources files from every parent directory, nearest first; the first valid `set()`
 -- wins.
 -- NOTE: The config reads `start` at startup and when a vault is picked from the start screen, `run`
--- when `:Run` starts, and `obsidian` on the first visit of the vault. Restart Neovim to apply a
--- change.
+-- when `:Run` starts, `obsidian` on the first visit of the vault, and `format_on_save` at each save.
+-- Restart Neovim to apply a change to '.nvim.lua'.
 -- NOTE: 'exrc' runs only the files above the startup directory. On the first visit of another
 -- vault, or when it is picked from the start screen, `source()` runs the '.nvim.lua' of that vault.
 
@@ -126,8 +133,28 @@ local function parse_obsidian(spec)
   return nil, { '"obsidian" needs a table of obsidian.nvim options' }
 end
 
+-- Accept a non-empty list of filetypes or a function for `on_save()` ('lua/config/format.lua').
+local function parse_format_on_save(spec)
+  if type(spec) == 'function' then return spec, {} end
+  if type(spec) == 'table' and vim.islist(spec) and #spec > 0 then
+    for _, ft in ipairs(spec) do
+      if type(ft) ~= 'string' then
+        return nil, { '"format_on_save" needs a list of filetypes' }
+      end
+    end
+    return spec, {}
+  end
+  return nil,
+    { '"format_on_save" needs a non-empty list of filetypes or a function' }
+end
+
 -- This closed set maps `name -> parse(spec)`. Each new contract needs one function and one entry.
-local contracts = { start = parse_start, run = parse_run, obsidian = parse_obsidian }
+local contracts = {
+  start = parse_start,
+  run = parse_run,
+  obsidian = parse_obsidian,
+  format_on_save = parse_format_on_save,
+}
 
 -- `set()` fills the `name -> root -> value` map. `first[name]` is the root of the first `set()`.
 local declared, first = {}, {}
@@ -207,6 +234,21 @@ function M.contract(name, root)
   root = root or first[name]
   local value = root and declared[name] and declared[name][root]
   if value ~= nil then return value, root end
+end
+
+--- Return the value for contract `name` of the deepest declaring directory that contains `path`,
+--- and that directory, or `nil`.
+function M.contract_at(name, path)
+  -- NOTE: Windows paths ignore case, but `vim.fs.relpath()` compares them exactly.
+  local fold = vim.fn.has('win32') == 1 and string.lower or function(s) return s end
+  path = fold(vim.fs.normalize(path))
+  local best
+  for root in pairs(declared[name] or {}) do
+    if vim.fs.relpath(fold(root), path) and (best == nil or #root > #best) then
+      best = root
+    end
+  end
+  if best then return declared[name][best], best end
 end
 
 return M
