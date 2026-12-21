@@ -1,7 +1,7 @@
 {
   "plugins": {
     "bases.nvim": {
-      "rev": "69b59b065fd84c7cf0f9f9eae976f1a21a1ba5a4",
+      "rev": "2bd21fe7eb685b809f1574735034c69aceecb901",
       "src": "https://github.com/pyroMain404/bases.nvim",
       "version": "'obsidian-parity'"
     },
