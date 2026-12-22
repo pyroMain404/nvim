@@ -46,10 +46,23 @@ local conform_or_notify = function()
   return nil
 end
 
+--- Add the last empty line of a note of an Obsidian vault after Prettier removes it.
+--- `did_edit` joins the line with the format in one undo step; without it, the line stays apart from the last edit.
+-- NOTE: A 'conform.nvim' formatter can not add it: `vim.lsp.util.apply_text_edits()` removes a new empty last line.
+M.blank_last_line = function(buf, did_edit)
+  if vim.bo[buf].filetype ~= 'markdown' or not vim.fs.root(buf, '.obsidian') then
+    return
+  end
+  if vim.api.nvim_buf_get_lines(buf, -2, -1, false)[1] == '' then return end
+  if did_edit then pcall(vim.cmd.undojoin) end
+  vim.api.nvim_buf_set_lines(buf, -1, -1, false, { '' })
+end
+
 M.buffer = function()
   local conform = conform_or_notify()
   if not conform then return end
-  conform.format()
+  local buf = vim.api.nvim_get_current_buf()
+  conform.format({}, function(_, did_edit) M.blank_last_line(buf, did_edit) end)
 end
 
 --- Format changed lines from bottom to top because formatting shifts line numbers below.
@@ -122,7 +135,8 @@ M.selection = function()
   format_range(from, to)
 end
 
---- Return the 'conform.nvim' options to format `buf` on save, or `nil` to skip it.
+--- Return the 'conform.nvim' options to format `buf` on save and the callback that conform runs after the format,
+--- or `nil` to skip it.
 -- The first setting that is not `nil` decides, in this order:
 -- 1. `vim.b[buf].format_on_save`, for one buffer (an ftplugin, an autocmd, or `:let b:format_on_save = v:false`).
 -- 2. The `format_on_save` contract of the project that contains the file ('lua/config/project.lua').
@@ -150,7 +164,9 @@ M.on_save = function(buf)
   if enabled == nil then
     enabled = require('config.toolchain').format_on_save()[ft]
   end
-  if enabled then return {} end
+  if enabled then
+    return {}, function(_, did_edit) M.blank_last_line(buf, did_edit) end
+  end
 end
 
 return M

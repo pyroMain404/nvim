@@ -1,3 +1,7 @@
+## 2026-12-22
+
+- In an Obsidian vault, a Markdown note ends with one empty line after Prettier formats it.
+
 ## 2026-12-21
 
 - In a '.base' file of an Obsidian vault, `]x` and `[x` move to the next and previous link of the table, and `[X` and `]X` to the first and last link. `]x` and `[x` wrap around at the table ends, like `<Tab>` and `<S-Tab>`.
