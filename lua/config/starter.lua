@@ -78,8 +78,8 @@ end
 -- This function applies the project's `start` contract from 'lua/config/project.lua' to `base`,
 -- the context menu or `nil`. `root` selects the project; `nil` selects the nearest at startup.
 -- With `merge` and a base, it uses the project header and footer if present and merges the items.
--- Otherwise (`substitute`, or `merge` without a base), it returns only the project menu, with no
--- builtin items after it.
+-- Otherwise (`substitute`, or `merge` without a base), it returns the project menu followed by the
+-- builtin actions of 'mini.starter'.
 -- The project owns the menu.
 -- `merge` can have no base because the default screen is never a base.
 local function project_menu(base, root)
@@ -102,7 +102,11 @@ local function project_menu(base, root)
         .. vim.fn.fnamemodify(root, ':~')
       ),
     footer = start.footer,
-    items = vim.list_extend({}, start.items), -- Copy the cached contract value.
+    -- Copy the cached contract value. The builtin actions come last, as on the default screen.
+    items = vim.list_extend(
+      vim.list_extend({}, start.items),
+      { require('mini.starter').sections.builtin_actions() }
+    ),
   }
 end
 

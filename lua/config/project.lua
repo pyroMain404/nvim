@@ -20,6 +20,9 @@
 --       },
 --     })
 --
+--   The screen shows the builtin actions of 'mini.starter' ('Edit new buffer', 'Quit Neovim')
+--   after the items. Do not add them to `items`.
+--
 --   `run` sets the command for `:Run`. See 'lua/config/run.lua'.
 --   Use a list to which `:Run` adds its arguments, or `function(args)` that returns a command.
 --   Return `nil, nil` to use the language default.

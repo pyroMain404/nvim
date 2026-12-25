@@ -1,5 +1,7 @@
 ## 2026-12-25
 
+- A project start screen ends with the builtin actions of 'mini.starter' ('Edit new buffer', 'Quit Neovim'). Remove the copies of these items from the `start` contract of '.nvim.lua'.
+
 - The config targets Neovim 0.13. The current-line diagnostic text shows after 200 ms of rest (`'updatetime'`). Undo and redo messages no longer show. `Q` adds a multicursor (`:h multicursor`) and no longer replays the last macro: this is the new Neovim default.
 
 - On Neovim 0.13, a vault whose '.obsidian' is a symlink or a junction is still a vault, and a linked '.venv' or 'venv' still supplies the Python interpreter.
