@@ -231,7 +231,8 @@ local patch_embed = function()
     -- A refresh from the plugin (a saved '.base') redraws the titles too.
     local embeds = {}
     require('bases.inline').set_embeds(buf, embeds, function(b) embed.refresh(b) end)
-    local root = tostring(Obsidian.dir)
+    -- The vault of this note, not the selected one: a hidden note can redraw too.
+    local root = require('obsidian.workspace').dir(vim.api.nvim_buf_get_name(buf))
     local note =
       vim.fs.relpath(root, vim.fs.normalize(vim.api.nvim_buf_get_name(buf)))
     for row, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) do
@@ -427,16 +428,18 @@ end
 -- heading does not exist. The wrapper opens the base on that view, with the linking note as
 -- `this`, as Obsidian does for an embedded view (obsidian.nvim c55524d, locked 2026-12-25,
 -- retested 2026-12-25).
-local patch_follow_base_link = function(root)
+local patch_follow_base_link = function()
   local definition = require('obsidian.lsp.handlers._definition')
   local follow_link = definition.follow_link
   definition.follow_link = function(ref, callback, source_bufnr)
+    local source = vim.fs.normalize(vim.api.nvim_buf_get_name(source_bufnr or 0))
+    -- The vault of the linking note, not the first vault visited.
+    local root = require('obsidian.workspace').dir(source)
     local base = ref.kind == 'wiki' and ref.target:match('%.base$') and ref.target
     local file = base and vim.fs.joinpath(root, base)
     if not (file and vim.uv.fs_stat(file)) then
       return follow_link(ref, callback, source_bufnr)
     end
-    local source = vim.fs.normalize(vim.api.nvim_buf_get_name(source_bufnr or 0))
     local buf = vim.fn.bufadd(file)
     vim.b[buf].bases_this_file = vim.fs.relpath(root, source)
     local yaml = table.concat(vim.fn.readfile(file), '\n')
@@ -601,7 +604,7 @@ local load_vault = function(specs, root)
     })
     -- A link in a table has the color of a wikilink in the note, without the underline.
     vim.api.nvim_set_hl(0, 'BasesLink', { link = 'RenderMarkdownWikiLink' })
-    patch_follow_base_link(root)
+    patch_follow_base_link()
     obsidian_loaded = true
   else
     table.insert(
