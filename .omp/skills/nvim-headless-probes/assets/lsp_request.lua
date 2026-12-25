@@ -63,7 +63,7 @@ local function render(item)
     return ('%s (%s)'):format(item.title, item.kind or 'command')
   end
 
-  return vim.inspect(item):gsub('%s+', ' ')
+  return (vim.inspect(item):gsub('%s+', ' '))
 end
 
 --- These requests resolve items for use.
