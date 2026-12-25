@@ -4,6 +4,8 @@
 
 - On Neovim 0.13, a vault whose '.obsidian' is a symlink or a junction is still a vault, and a linked '.venv' or 'venv' still supplies the Python interpreter.
 
+- Format on save is off until further notice: `vim.g.format_on_save = false` in 'plugin/10_options.lua' is the main switch. Set it to `true` to use the buffer, project, vault and language rules again. `<Leader>lF` and `<Leader>lf` still format on request.
+
 - In an Obsidian vault, a Markdown note formats on save with `oxfmt` instead of Prettier. The output is the same, and the save takes about 40 ms instead of 200 ms. Install it with `mise use -g aqua:oxc-project/oxc/oxfmt@latest`.
 
 ## 2026-12-22

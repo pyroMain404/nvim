@@ -6,6 +6,7 @@
 
 -- General ====================================================================
 vim.g.mapleader = ' ' -- `<Space>` is the <Leader> key.
+vim.g.format_on_save = false -- Main switch of format on save (`on_save()` in 'lua/config/format.lua').
 
 vim.o.mousescroll = 'ver:25,hor:6' -- These values set mouse scroll distances.
 vim.o.switchbuf   = 'usetab'       -- This value reuses open buffers when switching.

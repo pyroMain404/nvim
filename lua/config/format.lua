@@ -137,13 +137,15 @@ end
 
 --- Return the 'conform.nvim' options to format `buf` on save and the callback that conform runs after the format,
 --- or `nil` to skip it.
--- The first setting that is not `nil` decides, in this order:
+-- `vim.g.format_on_save` is the main switch ('plugin/10_options.lua'). If it is not `true`, nothing formats on save.
+-- Otherwise, the first setting that is not `nil` decides, in this order:
 -- 1. `vim.b[buf].format_on_save`, for one buffer (an ftplugin, an autocmd, or `:let b:format_on_save = v:false`).
 -- 2. The `format_on_save` contract of the project that contains the file ('lua/config/project.lua').
 -- 3. A Markdown note inside an Obsidian vault (a parent directory has '.obsidian/'): `true`.
 -- 4. `format_on_save = true` of the language in 'lua/config/toolchain.lua', for each filetype of its `formatters`.
 -- Otherwise the buffer does not format on save.
 M.on_save = function(buf)
+  if vim.g.format_on_save ~= true then return end
   local enabled = vim.b[buf].format_on_save
   local ft = vim.bo[buf].filetype
   if enabled == nil then
