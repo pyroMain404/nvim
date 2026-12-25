@@ -149,8 +149,9 @@ local function unwrap_if_concealed(buf, win)
     then
       vim.wo[win][0].wrap = false
       local height = vim.api.nvim_win_text_height(win, {}).all
-      vim.api.nvim_win_set_height(
+      vim.api.nvim_win_resize(
         win,
+        -1,
         math.min(height, vim.api.nvim_win_get_height(win))
       )
       return
@@ -241,11 +242,11 @@ function M.attach(buf)
     -- Reading also conceals the cursor line. Move the cursor off concealed text.
     local cursor_group =
       vim.api.nvim_create_augroup('MarkdownReadingCursor', { clear = false })
-    vim.api.nvim_clear_autocmds({ group = cursor_group, buffer = buf })
+    vim.api.nvim_clear_autocmds({ group = cursor_group, buf = buf })
     local prev_col = 0
     vim.api.nvim_create_autocmd('CursorMoved', {
       group = cursor_group,
-      buffer = buf,
+      buf = buf,
       callback = function()
         if vim.b.markdown_om == 'reading' then
           require('config.mdlink').skip_hidden(prev_col)
@@ -295,7 +296,7 @@ function M.detach()
   for _, lhs in ipairs({ '<Leader>om', '<Leader>oM', 'j', 'k' }) do
     pcall(vim.keymap.del, 'n', lhs, { buf = 0 })
   end
-  pcall(vim.api.nvim_clear_autocmds, { group = 'MarkdownReadingCursor', buffer = 0 })
+  pcall(vim.api.nvim_clear_autocmds, { group = 'MarkdownReadingCursor', buf = 0 })
   vim.b.minihipatterns_config = nil
   vim.b.minipairs_disable = nil
   vim.b.markdown_om = nil

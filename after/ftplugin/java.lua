@@ -45,7 +45,7 @@ if found then
     end
     client:notify(
       'java/projectConfigurationUpdate',
-      { uri = vim.uri_from_fname(found) }
+      { uri = vim.uri.from_fname(found) }
     )
     vim.notify('jdtls: updating ' .. vim.fn.fnamemodify(found, ':~:.'))
   end, { desc = 'Update the jdtls project from its pom.xml' })

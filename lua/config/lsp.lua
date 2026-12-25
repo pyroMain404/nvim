@@ -89,12 +89,12 @@ end
 
 local document_lines = function(client, uri)
   for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-    if vim.api.nvim_buf_is_loaded(buf) and vim.uri_from_bufnr(buf) == uri then
+    if vim.api.nvim_buf_is_loaded(buf) and vim.uri.from_buf(buf) == uri then
       return vim.api.nvim_buf_get_lines(buf, 0, -1, false)
     end
   end
   if uri:find('^jdt://') then return M.class_file_lines(client, uri) or {} end
-  local fname = vim.uri_to_fname(uri)
+  local fname = vim.uri.to_fname(uri)
   return vim.fn.filereadable(fname) == 1 and vim.fn.readfile(fname) or {}
 end
 
@@ -103,7 +103,7 @@ end
 -- Without a parser, text matches can be prose, so `find_word()` finds nothing and
 -- `workspace/symbol` decides.
 local code_root = function(uri, lines)
-  local fname = vim.uri_to_fname(uri)
+  local fname = vim.uri.to_fname(uri)
   -- A `jdt://` URI carries its query after the name of the file.
   if not uri:find('^file:') then fname = fname:gsub('[?#].*', '') end
   local filetype = vim.filetype.match({ filename = fname, contents = lines })
@@ -378,7 +378,7 @@ local add_hover_chain = function()
         )[1] or ''
         ctx = {
           client = client,
-          uri = vim.uri_from_bufnr(source),
+          uri = vim.uri.from_buf(source),
           position = {
             line = cursor[1] - 1,
             character = vim.str_utfindex(line, client.offset_encoding, cursor[2]),

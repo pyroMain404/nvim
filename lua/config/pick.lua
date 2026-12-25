@@ -19,7 +19,7 @@ local symbol_item = function(item)
   local path, where = item.path, nil
   if path:find('^jdt://') then
     path = path:gsub('[?#].*', '')
-    where = vim.uri_decode(path:match('^jdt://contents/([^/]+)') or path)
+    where = vim.uri.decode(path:match('^jdt://contents/([^/]+)') or path)
   else
     where = shorten_path(vim.fn.fnamemodify(path, ':.')) .. ':' .. (item.lnum or 1)
   end

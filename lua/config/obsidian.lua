@@ -367,7 +367,7 @@ local patch_embed = function()
       local events = { 'CursorMoved', 'CursorMovedI', 'TextChanged', 'TextChangedI' }
       vim.api.nvim_create_autocmd(events, {
         group = group,
-        buffer = buf,
+        buf = buf,
         callback = function(ev)
           -- A cursor move changes which title shows only when it changes row.
           local row = vim.fn.line('.')
@@ -451,7 +451,7 @@ local patch_follow_base_link = function()
     local start = { line = 0, character = 0 }
     callback(nil, {
       {
-        uri = vim.uri_from_fname(file),
+        uri = vim.uri.from_fname(file),
         range = { start = start, ['end'] = start },
       },
     })

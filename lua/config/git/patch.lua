@@ -13,7 +13,7 @@ local git_column_width = 85
 local fit_git_column = function(win_id)
   if not vim.api.nvim_win_is_valid(win_id) then return end
   local width = math.min(git_column_width, math.floor(0.5 * vim.o.columns))
-  vim.api.nvim_win_set_width(win_id, width + vim.fn.getwininfo(win_id)[1].textoff)
+  vim.api.nvim_win_resize(win_id, width + vim.fn.getwininfo(win_id)[1].textoff, -1)
 end
 
 -- `<CR>` shows a commit (full width below the log) or a file (far-right column).

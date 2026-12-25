@@ -126,7 +126,7 @@ local function warn_about_toolchain(client)
     end
 
     execute('java.project.getSettings', {
-      vim.uri_from_fname(client.root_dir),
+      vim.uri.from_fname(client.root_dir),
       { 'org.eclipse.jdt.core.compiler.source' },
     }, function(settings)
       if type(settings) ~= 'table' then return end
