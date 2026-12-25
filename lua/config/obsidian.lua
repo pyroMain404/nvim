@@ -160,12 +160,13 @@ local base_view_index = function(yaml, view)
   return 0
 end
 
--- HACK: obsidian.nvim b19c440 draws note embeds as raw Markdown `virt_lines` on every note.
+-- HACK: obsidian.nvim c55524d draws note embeds as raw Markdown `virt_lines` on every note.
 -- 'render-markdown.nvim' never renders virtual lines, so tables and headings stay raw.
 -- Embeds hide in source and show headings in heading colors and tables as grids. An embedded
--- heading covers its link line instead of opening the virtual lines.
--- Delete this when the plugin offers an embed render option (obsidian.nvim b19c440,
--- locked 2026-12-16, not retested).
+-- heading covers its link line instead of opening the virtual lines. The plugin looks embedded
+-- notes up asynchronously and draws every embed again after each lookup.
+-- Delete this when the plugin offers an embed render option (obsidian.nvim c55524d,
+-- locked 2026-12-25, retested 2026-12-25).
 local patch_embed = function()
   local embed = require('obsidian.embed')
   local ns = vim.api.nvim_create_namespace('obsidian-nvim-embeds')
@@ -174,6 +175,10 @@ local patch_embed = function()
   local embed_line = '^%s*!%[%[[^%]]-#[^%^%]][^%]]*%]%]%s*$'
   -- Per buffer, the chunks of each title extmark id: a heading, or the first line of a table.
   local titles = {}
+  -- Per buffer, the embed count and the heading title ids of the last move. The plugin clears
+  -- its namespace and draws every embed again, which reuses the ids: a handled embed is told
+  -- apart by `invalidate`, which the plugin never sets.
+  local moved = {}
 
   -- Live shows the source of the cursor line, like the 'render-markdown.nvim' anti-conceal.
   -- shortcut: Neovim counts concealed text when it wraps, so a link longer than the window keeps
@@ -290,6 +295,7 @@ local patch_embed = function()
   embed.detach = function(buf)
     detach(buf)
     titles[buf] = nil
+    moved[buf] = nil
     pcall(vim.api.nvim_del_augroup_by_name, 'config.obsidian.embed.' .. buf)
     if vim.api.nvim_buf_is_valid(buf) then
       vim.api.nvim_buf_clear_namespace(buf, title_ns, 0, -1)
@@ -299,49 +305,38 @@ local patch_embed = function()
     require('bases.inline').set_embeds(buf, nil)
   end
 
-  -- An embed of a missing note makes `search.resolve_note` scan the vault with ripgrep: about
-  -- 400 ms for each link on Google Drive, at each refresh. A path link (`folder/note`) resolves
-  -- from the vault root, as in Obsidian, so a missing file is an empty preview at once.
-  -- shortcut: a partial path (`Oblivion/Oblivion - origini`) also counts as missing; resolve it
-  -- by suffix if notes use that form.
-  local search = require('obsidian.search')
-  local resolve_note = search.resolve_note
-  local resolve_path = function(query, opts)
-    if query:find('/', 1, true) then
-      local file = query:find('%.md$') and query or query .. '.md'
-      local root = require('obsidian.api').resolve_workspace_dir()
-      if not vim.uv.fs_stat(vim.fs.joinpath(tostring(root), file)) then return {} end
-    end
-    return resolve_note(query, opts)
-  end
-
   -- The heading of `![[note#heading]]` leaves the virtual lines and covers the link, which stays
   -- a real line for the cursor.
-  local refresh = embed.refresh
-  embed.refresh = function(buf)
-    search.resolve_note = resolve_path
-    local ok, err = pcall(refresh, buf)
-    search.resolve_note = resolve_note
-    if not ok then error(err, 0) end
-    if not vim.api.nvim_buf_is_valid(buf) then return end
-    vim.api.nvim_buf_clear_namespace(buf, title_ns, 0, -1)
-    titles[buf] = {}
-    draw_bases(buf)
+  local move_headings = function(buf)
+    if not titles[buf] or not vim.api.nvim_buf_is_valid(buf) then return end
     local marks = vim.api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true })
+    local seen = moved[buf]
+    local drawn = seen
+      and #marks == seen.count
+      and vim.iter(marks):all(function(mark) return mark[4].invalidate end)
+    if drawn then return end
+    for id in pairs(seen and seen.titles or {}) do
+      vim.api.nvim_buf_del_extmark(buf, title_ns, id)
+      titles[buf][id] = nil
+    end
+    seen = { count = #marks, titles = {} }
+    moved[buf] = seen
     for _, mark in ipairs(marks) do
       local row, virt = mark[2], mark[4].virt_lines
       local line = vim.api.nvim_buf_get_lines(buf, row, row + 1, false)[1]
       -- The first virtual line is the separator chunk plus the heading chunk.
-      local title = #virt[1] == 2 and virt[1][2]
-      if
-        title
+      local title = virt and #virt[1] == 2 and virt[1][2]
+      local heading = title
         and tostring(title[2]):find('^RenderMarkdownH%d$')
         and line:find(embed_line)
-      then
-        vim.api.nvim_buf_del_extmark(buf, ns, mark[1])
-        vim.api.nvim_buf_set_extmark(buf, ns, row, 0, {
-          virt_lines = virt[2] and vim.list_slice(virt, 2) or nil,
-        })
+      local rest = virt
+      if heading then rest = virt[2] and vim.list_slice(virt, 2) or nil end
+      vim.api.nvim_buf_set_extmark(buf, ns, row, 0, {
+        id = mark[1],
+        virt_lines = rest,
+        invalidate = true,
+      })
+      if heading then
         -- On the `#` the title draws over the `§` of 'lua/config/markdown.lua': on one column,
         -- overlays draw by priority. It conceals the rest, which would wrap below it.
         local hash = line:find('#', 1, true) - 1
@@ -350,9 +345,20 @@ local patch_embed = function()
           invalidate = true,
         })
         titles[buf][id] = { title }
+        seen.titles[id] = true
       end
     end
     draw_titles(buf)
+  end
+
+  local refresh = embed.refresh
+  embed.refresh = function(buf)
+    refresh(buf)
+    if not vim.api.nvim_buf_is_valid(buf) then return end
+    vim.api.nvim_buf_clear_namespace(buf, title_ns, 0, -1)
+    titles[buf], moved[buf] = {}, nil
+    draw_bases(buf)
+    move_headings(buf)
     local group =
       vim.api.nvim_create_augroup('config.obsidian.embed.' .. buf, { clear = true })
     if vim.b[buf].markdown_om == 'live' then
@@ -370,6 +376,19 @@ local patch_embed = function()
         end,
       })
     end
+  end
+
+  -- A lookup ends in the callback of `resolve_note_async()`, where the plugin draws the embeds
+  -- again: move the headings right after it, before the screen updates.
+  local search = require('obsidian.search')
+  local resolve_note_async = search.resolve_note_async
+  search.resolve_note_async = function(query, callback, opts)
+    return resolve_note_async(query, function(...)
+      callback(...)
+      for buf in pairs(titles) do
+        move_headings(buf)
+      end
+    end, opts)
   end
 
   local ts = require('obsidian.ts')
