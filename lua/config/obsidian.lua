@@ -607,13 +607,12 @@ local load_vault = function(specs, root)
     patch_follow_base_link()
     obsidian_loaded = true
   else
+    local Workspace = require('obsidian.workspace')
+    -- NOTE: obsidian.nvim has no call that adds a workspace after `setup()`; `list()` returns
+    -- its live list.
     table.insert(
-      Obsidian.workspaces,
-      require('obsidian.workspace').new({
-        name = root,
-        path = root,
-        overrides = vault_overrides(root),
-      })
+      Workspace.list(),
+      Workspace.new({ name = root, path = root, overrides = vault_overrides(root) })
     )
   end
   obsidian_roots[root] = true
@@ -639,7 +638,8 @@ function M.in_vault(buf) return find_vault_root(buf) ~= nil end
 function M.command(root, subcommand)
   load_vault(plugin_specs, root)
   if not obsidian_loaded then return end -- load_vault() already reported why
-  if Obsidian.workspace.name ~= root then require('obsidian.workspace').set(root) end
+  local Workspace = require('obsidian.workspace')
+  if Workspace.current().name ~= root then Workspace.set(root) end
   vim.cmd('Obsidian ' .. subcommand)
 end
 
