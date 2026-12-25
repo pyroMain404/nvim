@@ -97,13 +97,13 @@ M.languages = {
     -- Only the frontmatter injection uses `yaml`.
     parsers = { 'markdown', 'yaml' },
     -- Notes of an Obsidian vault format on save (`on_save()` in 'lua/config/format.lua'); other files do not.
-    formatters = { markdown = { 'prettier' } },
+    formatters = { markdown = { 'oxfmt' } },
     tools = {
       {
-        exe = 'prettier',
+        exe = 'oxfmt',
         why = '`<Leader>lF` and format on save do nothing in Markdown',
-        -- NOTE: The kit pins this version: 3.9.0-3.9.4 deleted wiki-link text after a colon.
-        advice = mise('npm:prettier@3.9.10'),
+        -- NOTE: The npm package starts Node on each call; this native binary formats in about 10 ms.
+        advice = mise('aqua:oxc-project/oxc/oxfmt@latest'),
       },
     },
   },

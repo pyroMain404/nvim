@@ -213,6 +213,15 @@ later(function()
     },
     -- 'lua/config/toolchain.lua' declares formatters for each language.
     formatters_by_ft = require('config.toolchain').formatters_by_ft(),
+    -- NOTE: The native `oxfmt` binary has no stdin mode. The temp copy goes to the cache directory,
+    -- not next to the note, so a synced vault never sees it.
+    formatters = {
+      oxfmt = {
+        stdin = false,
+        args = { '$FILENAME' },
+        tmpfile_format = vim.fn.stdpath('cache') .. '/conform.$RANDOM.$FILENAME',
+      },
+    },
     -- `on_save()` selects the buffers from buffer, project and language settings.
     -- https://github.com/stevearc/conform.nvim/blob/master/doc/recipes.md#autoformat-with-extra-features
     format_on_save = function(buf) return require('config.format').on_save(buf) end,
