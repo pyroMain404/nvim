@@ -15,6 +15,8 @@
 --       items = {
 --         { section = 'Build', name = 'Run', action = 'Run' }, -- an Ex command or a Lua function
 --         { name = 'Readme', action = function() vim.cmd.edit('README.md') end }, -- section defaults to 'Project'
+--         -- `alt_action` is optional: <Tab> on the item runs it.
+--         { name = 'Notes', action = 'Pick files', alt_action = 'edit notes' },
 --       },
 --     })
 --
@@ -85,25 +87,27 @@ local function parse_start(spec)
     table.insert(problems, '"start.footer" must be a string')
     footer = nil
   end
+  local is_action = function(action)
+    return type(action) == 'function' or (type(action) == 'string' and action ~= '')
+  end
   local items = {}
   for i, item in ipairs(spec.items) do
     -- An empty string would render as an inactive placeholder in 'mini.starter'.
     local valid = type(item) == 'table'
       and type(item.name) == 'string'
-      and (
-        type(item.action) == 'function'
-        or (type(item.action) == 'string' and item.action ~= '')
-      )
+      and is_action(item.action)
+      and (item.alt_action == nil or is_action(item.alt_action))
     if valid then
       table.insert(items, {
         name = item.name,
         section = type(item.section) == 'string' and item.section or 'Project',
         action = item.action,
+        alt_action = item.alt_action,
       })
     else
       table.insert(
         problems,
-        ('start: item %d needs a "name" and an "action" (Ex command or function)'):format(
+        ('start: item %d needs a "name" and an "action", and "alt_action" if present (Ex command or function)'):format(
           i
         )
       )

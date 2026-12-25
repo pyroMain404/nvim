@@ -22,6 +22,22 @@ local function context_menu()
   end
 end
 
+-- <Tab> runs the `alt_action` of the item under the cursor, if it has one.
+-- NOTE: 'mini.starter' keeps the cursor on the current item, and its content units keep each item table.
+vim.api.nvim_create_autocmd('User', {
+  pattern = 'MiniStarterOpened',
+  desc = 'Map <Tab> to the alt_action of the current starter item',
+  callback = function()
+    vim.keymap.set('n', '<Tab>', function()
+      for _, unit in ipairs(MiniStarter.get_content()[vim.fn.line('.')] or {}) do
+        local action = unit.type == 'item' and unit.item.alt_action
+        if type(action) == 'function' then return action() end
+        if action then return vim.cmd(action) end
+      end
+    end, { buffer = true, nowait = true, desc = 'Alternative action of the item' })
+  end,
+})
+
 local function is_item(x) return type(x) == 'table' and x.name ~= nil end
 
 -- Project items replace base items with the same section and name.
