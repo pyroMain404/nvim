@@ -197,7 +197,10 @@ now_if_args(function()
     { src = 'https://github.com/obsidian-nvim/obsidian.nvim' },
     -- Opens '.base' files as tables. The fork adds Obsidian link rules, `this` for '.base'
     -- buffers, Windows paths and byte columns; upstream lacks them (miller3616 fcd28b7).
-    { src = 'https://github.com/pyroMain404/bases.nvim', version = 'obsidian-parity' },
+    {
+      src = 'https://github.com/pyroMain404/bases.nvim',
+      version = 'obsidian-parity',
+    },
   })
 end)
 
