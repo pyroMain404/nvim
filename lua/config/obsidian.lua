@@ -8,11 +8,11 @@ local M = {}
 -- A vault is the nearest ancestor directory named '.obsidian'.
 -- NOTE: `MiniMisc.find_root()` cannot match directories and shares its cache with
 -- `setup_auto_root()`.
--- Call `vim.fs.find()` directly.
+-- Call `vim.fs.find()` directly. `follow` keeps a '.obsidian' symlink or junction a match.
 local find_root = function(dir)
   local marker = vim.fs.find(
     { '.obsidian' },
-    { path = dir, upward = true, type = 'directory' }
+    { path = dir, upward = true, type = 'directory', follow = true }
   )[1]
   return marker and vim.fs.dirname(marker) or nil
 end

@@ -10,7 +10,7 @@ local M = {}
 -- For `start` (a file or directory), use the nearest '.venv' or 'venv' at or above it.
 -- Otherwise, use `python` on PATH, or return nil if none exists.
 -- One `find` checks both names, so the nearest wins.
--- `uv venv` makes '.venv'; `python -m venv venv` makes 'venv'.
+-- `uv venv` makes '.venv'; `python -m venv venv` makes 'venv'. `follow` matches a linked venv too.
 -- The code does not read `VIRTUAL_ENV`: an activated shell already puts that `python` first on
 -- PATH.
 function M.interpreter(start)
@@ -18,6 +18,7 @@ function M.interpreter(start)
     upward = true,
     path = start,
     type = 'directory',
+    follow = true,
   })[1]
   if venv then
     -- Check Windows and POSIX layouts. Continue to PATH if the venv has no interpreter.
