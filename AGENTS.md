@@ -280,7 +280,7 @@ Nothing about *how* to verify is written here, or in any other document of this 
 
 ## Supported Neovim versions
 
-This config targets the Neovim installed on this machine (currently 0.12). Upstream 'mini.nvim' supports the current stable, Nightly and the two previous stable releases; this config does not need to. A feature available only in a newer Neovim waits until that Neovim is installed here — it does not get wrapped in a `vim.fn.has()` branch.
+This config targets the Neovim installed on this machine (currently 0.13). Upstream 'mini.nvim' supports the current stable, Nightly and the two previous stable releases; this config does not need to. A feature available only in a newer Neovim waits until that Neovim is installed here — it does not get wrapped in a `vim.fn.has()` branch.
 
 ## Non-goals
 

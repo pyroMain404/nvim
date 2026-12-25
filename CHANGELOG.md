@@ -1,3 +1,7 @@
+## 2026-12-25
+
+- The config targets Neovim 0.13. The current-line diagnostic text shows after 200 ms of rest (`'updatetime'`). Undo and redo messages no longer show. `Q` adds a multicursor (`:h multicursor`) and no longer replays the last macro: this is the new Neovim default.
+
 ## 2026-12-22
 
 - In an Obsidian vault, a Markdown note ends with one empty line after Prettier formats it.

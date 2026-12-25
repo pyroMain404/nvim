@@ -1,5 +1,5 @@
 -- ┌─────────────┐
--- │ Neovim 0.12 │
+-- │ Neovim 0.13 │
 -- └─────────────┘
 --
 -- Entry point. Neovim sources 'plugin/NN_*.lua' in order:
