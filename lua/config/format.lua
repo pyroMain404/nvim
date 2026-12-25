@@ -135,13 +135,25 @@ M.selection = function()
   format_range(from, to)
 end
 
+-- Return whether `buf` is in the templates folder that the `obsidian` contract of its vault declares.
+-- NOTE: Windows paths ignore case, so the comparison is in lower case.
+local in_templates = function(buf)
+  local name = vim.fs.normalize(vim.api.nvim_buf_get_name(buf))
+  local spec, root = require('config.project').contract_at('obsidian', name)
+  local folder = spec and spec.templates and spec.templates.folder
+  if type(folder) ~= 'string' then return false end
+  local fold = vim.fn.has('win32') == 1 and string.lower or function(s) return s end
+  return vim.fs.relpath(fold(vim.fs.joinpath(root, folder)), fold(name)) ~= nil
+end
+
 --- Return the 'conform.nvim' options to format `buf` on save and the callback that conform runs after the format,
 --- or `nil` to skip it.
 -- `vim.g.format_on_save` is the main switch ('plugin/10_options.lua'). If it is not `true`, nothing formats on save.
 -- Otherwise, the first setting that is not `nil` decides, in this order:
 -- 1. `vim.b[buf].format_on_save`, for one buffer (an ftplugin, an autocmd, or `:let b:format_on_save = v:false`).
 -- 2. The `format_on_save` contract of the project that contains the file ('lua/config/project.lua').
--- 3. A Markdown note inside an Obsidian vault (a parent directory has '.obsidian/'): `true`.
+-- 3. A Markdown note inside an Obsidian vault (a parent directory has '.obsidian/'): `true`, but `false` in the
+--    templates folder of the vault `obsidian` contract ('lua/config/project.lua').
 -- 4. `format_on_save = true` of the language in 'lua/config/toolchain.lua', for each filetype of its `formatters`.
 -- Otherwise the buffer does not format on save.
 M.on_save = function(buf)
@@ -160,8 +172,9 @@ M.on_save = function(buf)
     end
   end
   -- NOTE: Only notes: obsidian.nvim attaches only to Markdown, and '.base' files have no formatter.
+  -- A template is not a note: the formatter breaks its `{{…}}` placeholders.
   if enabled == nil and ft == 'markdown' and vim.fs.root(buf, '.obsidian') then
-    enabled = true
+    enabled = not in_templates(buf)
   end
   if enabled == nil then
     enabled = require('config.toolchain').format_on_save()[ft]
