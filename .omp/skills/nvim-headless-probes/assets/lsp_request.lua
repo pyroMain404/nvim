@@ -42,7 +42,7 @@ local function render(item)
   if uri then
     local range = item.targetSelectionRange or item.targetRange or item.range
     return ('%s:%d:%d'):format(
-      vim.fs.basename(vim.uri_to_fname(uri)),
+      vim.fs.basename(vim.uri.to_fname(uri)),
       range.start.line + 1,
       range.start.character + 1
     )

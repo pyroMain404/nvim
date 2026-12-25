@@ -50,7 +50,7 @@ P.run(function()
   )
 
   if not P.param('fire', false) then return end
-  local fired, err = pcall(vim.cmd, 'doautocmd ' .. event)
+  local fired, err = pcall(vim.api.nvim_exec2, 'doautocmd ' .. event, {})
   P.check('`:doautocmd ' .. event .. '` ran', fired, not fired and err or nil)
   P.eval('after')
 end)

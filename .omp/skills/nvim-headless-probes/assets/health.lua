@@ -16,7 +16,7 @@ local P = dofile(here .. '/lib.lua')
 
 P.run(function()
   local sections = table.concat(P.list('sections', { 'config' }), ' ')
-  local ok, err = pcall(vim.cmd, 'checkhealth ' .. sections)
+  local ok, err = pcall(vim.api.nvim_exec2, 'checkhealth ' .. sections, {})
   P.check('`:checkhealth ' .. sections .. '` ran', ok, not ok and err or nil)
   if not ok then return end
 

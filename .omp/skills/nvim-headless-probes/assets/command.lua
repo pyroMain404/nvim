@@ -43,7 +43,7 @@ P.run(function()
   local args = P.param('run')
   if args == nil then return end
   local line = vim.trim(name .. ' ' .. args)
-  local ok, err = pcall(vim.cmd, line)
+  local ok, err = pcall(vim.api.nvim_exec2, line, {})
   P.check('`:' .. line .. '` ran without error', ok, not ok and err or nil)
   P.eval('after')
 end)

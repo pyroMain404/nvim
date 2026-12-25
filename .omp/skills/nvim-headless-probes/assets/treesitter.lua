@@ -23,13 +23,12 @@ P.run(function()
   P.info(('filetype: %s | language: %s'):format(vim.bo.filetype, lang))
 
   local ok, parser = pcall(vim.treesitter.get_parser, 0, lang)
-  local available = ok and parser ~= nil
   P.check(
     'parser for `' .. lang .. '` available',
-    available,
+    ok and parser ~= nil,
     not ok and parser or nil
   )
-  if not available then return end
+  if not ok or parser == nil then return end
   parser:parse(true)
 
   local cursor = P.locate()

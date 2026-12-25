@@ -112,7 +112,7 @@ P.run(function()
   -- It takes a project URI and keys; the client root identifies the project without a buffer.
   -- Call `wait_lsp()` first, or the command reports an incomplete workspace.
   local settings = execute('java.project.getSettings', {
-    vim.uri_from_fname(client.root_dir),
+    vim.uri.from_fname(client.root_dir),
     { 'org.eclipse.jdt.core.compiler.source' },
   })
   local source = vim.tbl_get(settings or {}, 'org.eclipse.jdt.core.compiler.source')

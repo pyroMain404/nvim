@@ -148,7 +148,7 @@ function M.eval(name)
   local chunk, err = load(src, '=' .. name)
   if chunk == nil then
     M.fail('parameter `' .. name .. '` does not compile', err)
-    M.finish()
+    return M.finish()
   end
   return chunk()
 end

@@ -38,7 +38,7 @@ P.run(function()
   P.info(vim.trim(origin.output or ''))
 
   local command = P.param('make', 'make')
-  local ok, err = pcall(vim.cmd, command)
+  local ok, err = pcall(vim.api.nvim_exec2, command, {})
   P.check('`:' .. command .. '` ran', ok, not ok and err or nil)
 
   local list = vim.fn.getqflist()

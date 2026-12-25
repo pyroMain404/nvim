@@ -10,7 +10,7 @@
 ---   find: Search for this text to report levels near a known line.
 ---   around: Specify how many nearby lines to report. The default is 3.
 ---   levels: Map line offsets from the match to expected levels, as
----           @{ '0' = 2; '1' = 3 }.
+---           `@{ '0' = 2; '1' = 3 }`.
 ---   closed: Check that the line is inside a closed fold after `zM`.
 local here = vim.fs.dirname(debug.getinfo(1, 'S').source:sub(2))
 local P = dofile(here .. '/lib.lua')

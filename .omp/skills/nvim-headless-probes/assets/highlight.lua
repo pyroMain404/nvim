@@ -40,7 +40,7 @@ P.run(function()
     add(item.hl_group, item.hl_group_link)
   end
   for _, item in ipairs(info.semantic_tokens or {}) do
-    add(item.opts and item.opts.hl_group, item.opts and item.opts.hl_group_link)
+    add(item.hl_group, item.hl_group_link)
   end
   for _, item in ipairs(info.extmarks or {}) do
     add(item.opts and item.opts.hl_group or '?', nil)

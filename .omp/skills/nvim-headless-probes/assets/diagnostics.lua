@@ -64,11 +64,11 @@ P.run(function()
     P.info(('inserted %d line(s) at %d'):format(#insert, at))
   end
 
-  local all, ms = P.wait_diagnostics({
+  local all, settled = P.wait_diagnostics({
     timeout = P.param('timeout', 30000),
     quiet = P.param('quiet', 700),
   })
-  P.info(('settled after %dms'):format(ms))
+  P.info(('settled after %dms'):format(settled))
 
   local severity = P.param('severity')
   local items = {}

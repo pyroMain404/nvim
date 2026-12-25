@@ -10,7 +10,7 @@
 ---   scope: Use 'local' (default), 'global', or 'all'.
 ---   before: Run this snippet to create the session state to inspect.
 ---   expect: Map each option to a pattern for its source line, for example,
----           @{ makeprg = 'compiler/cargo.vim' }.
+---           `@{ makeprg = 'compiler/cargo.vim' }`.
 local here = vim.fs.dirname(debug.getinfo(1, 'S').source:sub(2))
 local P = dofile(here .. '/lib.lua')
 
