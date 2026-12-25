@@ -404,24 +404,24 @@ local patch_embed = function()
   end
 end
 
--- HACK: obsidian.nvim b19c440 reads `[[x.base#view]]` as a heading link and warns that the
+-- HACK: obsidian.nvim c55524d reads `[[x.base#view]]` as a heading link and warns that the
 -- heading does not exist. The wrapper opens the base on that view, with the linking note as
--- `this`, as Obsidian does for an embedded view.
+-- `this`, as Obsidian does for an embedded view (obsidian.nvim c55524d, locked 2026-12-25,
+-- retested 2026-12-25).
 local patch_follow_base_link = function(root)
   local definition = require('obsidian.lsp.handlers._definition')
   local follow_link = definition.follow_link
-  definition.follow_link = function(link, callback, opts)
-    local base, view = link:match('^%[%[([^%]#|]+%.base)#?([^%]|]*)')
+  definition.follow_link = function(ref, callback, source_bufnr)
+    local base = ref.kind == 'wiki' and ref.target:match('%.base$') and ref.target
     local file = base and vim.fs.joinpath(root, base)
     if not (file and vim.uv.fs_stat(file)) then
-      return follow_link(link, callback, opts)
+      return follow_link(ref, callback, source_bufnr)
     end
-    local source =
-      vim.fs.normalize(vim.api.nvim_buf_get_name(opts and opts.bufnr or 0))
+    local source = vim.fs.normalize(vim.api.nvim_buf_get_name(source_bufnr or 0))
     local buf = vim.fn.bufadd(file)
     vim.b[buf].bases_this_file = vim.fs.relpath(root, source)
     local yaml = table.concat(vim.fn.readfile(file), '\n')
-    vim.b[buf].bases_view_index = base_view_index(yaml, view)
+    vim.b[buf].bases_view_index = base_view_index(yaml, ref.anchor or '')
     -- A loaded base buffer does not read its file again when it opens.
     if vim.api.nvim_buf_is_loaded(buf) then
       require('bases').refresh(buf, { silent = true })
